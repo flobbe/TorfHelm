@@ -1,211 +1,126 @@
-// Lauflicht in Rot auf 5x WS2812 – Seeed Studio XIAO ESP32-C6, LiPo-Betrieb
-// Helligkeit und Gerätename per Bluetooth LE einstellbar (z.B. über Web
-// Bluetooth im Browser).
+// LED viking helmet - Seeed Studio XIAO ESP32-C3/-C6, LiPo powered.
+// Requirements: ANFORDERUNGEN.md, BLE protocol: PROTOKOLL.md
 //
-// BLE-Schnittstelle:
-//   Service        1fb6c830-ebb2-4534-aa90-33e320ae3658
-//   Characteristic 77901a9d-957d-4f34-91ca-58c36c5a6424  "Helligkeit"
-//     - 1 Byte (uint8, 0..255), READ / WRITE / WRITE_NR / NOTIFY
-//     - wird NICHT gespeichert: nach einem Neustart gilt DEFAULT_RED
-//   Characteristic 3c1d9d6b-8a4e-4d2f-9b7a-5e0f2c6a1d48  "Gerätename"
-//     - UTF-8-Text, 1..MAX_NAME_LEN Byte, READ / WRITE
-//     - wird im NVS gespeichert und für das Advertising verwendet
-//
-// Stromspar-Hinweis:
-//  - Light-Sleep (esp_light_sleep_start) verträgt sich nicht mit einer aktiven
-//    BLE-Verbindung, deshalb wird zwischen den Schritten nur noch mit delay()
-//    gewartet. Die CPU idlet dann im FreeRTOS-Idle-Task.
-//  - Ein langes Advertising-Intervall hält den Funk-Anteil gering.
+// Power notes (NF-STROM-*):
+//  - Light sleep does not work with an active BLE connection, so the loop
+//    waits with vTaskDelayUntil() and the CPU idles in the FreeRTOS idle task.
+//  - A long advertising interval keeps the radio share low.
 
 #include <Arduino.h>
-#include <Adafruit_NeoPixel.h>
-#include <NimBLEDevice.h>
-#include <Preferences.h>
-#include <mutex>
-#include <string>
 
-// ---------------- Konfiguration ----------------
-constexpr uint8_t  LED_PIN        = D0;    // Datenleitung des Streifens (GPIO0)
-constexpr uint16_t LED_COUNT      = 5;
-constexpr uint8_t  DEFAULT_RED    = 28;    // Helligkeit nach jedem Start
-constexpr uint32_t STEP_MS        = 120;   // Zeit pro Lauflicht-Schritt
-constexpr uint32_t BOOT_DELAY_MS  = 3000;  // Zeitfenster zum Flashen nach Reset
+#include "animation_store.h"
+#include "ble_service.h"
+#include "config.h"
+#include "effect_registry.h"
+#include "led_output.h"
+#include "ota_update.h"
+#include "renderer.h"
+#include "scene_store.h"
+#include "storage.h"
 
-constexpr char   DEFAULT_NAME[]   = "Helm";
-// Legacy-Scan-Response fasst 31 Byte, davon 2 Byte Header für den Namen.
-// 20 Byte lassen Luft und reichen für sprechende Namen.
-constexpr size_t MAX_NAME_LEN     = 20;
+namespace {
 
-constexpr char SERVICE_UUID[]     = "1fb6c830-ebb2-4534-aa90-33e320ae3658";
-constexpr char BRIGHTNESS_UUID[]  = "77901a9d-957d-4f34-91ca-58c36c5a6424";
-constexpr char NAME_UUID[]        = "3c1d9d6b-8a4e-4d2f-9b7a-5e0f2c6a1d48";
-constexpr uint8_t ADV_INSTANCE    = 0;
-// ------------------------------------------------
+LedOutput leds;
+Renderer renderer;
+SceneStore sceneStore;
+OtaUpdate otaUpdate;
+AnimationStore animationStore;
+LogicalFrame frame;
 
-Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
-Preferences prefs;
-uint8_t pos = 0;
+constexpr Rgb OTA_PROGRESS_COLOR{0, 64, 255};
+constexpr Rgb OTA_DONE_COLOR{0, 255, 0};
 
-// Wird aus dem NimBLE-Task geschrieben und in loop() gelesen.
-volatile uint8_t brightness = DEFAULT_RED;
+// Which animation is loaded into the renderer's buffer of each layer.
+constexpr uint8_t NOTHING_LOADED = 0xFF;
+uint8_t loadedSlot[HORN_COUNT] = {NOTHING_LOADED, NOTHING_LOADED};
+uint32_t loadedGeneration[HORN_COUNT] = {};
 
-std::string deviceName = DEFAULT_NAME;  // aktuell verwendeter Name
-std::mutex  nameMutex;                  // schützt pendingName
-std::string pendingName;                // neuer Name aus dem BLE-Callback
-volatile bool nameDirty = false;
-
-NimBLECharacteristic* nameChr = nullptr;
-
-// ---------------- BLE ----------------
-class BrightnessCallbacks : public NimBLECharacteristicCallbacks {
-  void onWrite(NimBLECharacteristic* chr, NimBLEConnInfo& connInfo) override {
-    NimBLEAttValue v = chr->getValue();
-    if (v.size() < 1) return;
-    brightness = v.data()[0];
-    chr->notify();  // andere verbundene Clients informieren
-  }
-};
-
-class NameCallbacks : public NimBLECharacteristicCallbacks {
-  void onWrite(NimBLECharacteristic* chr, NimBLEConnInfo& connInfo) override {
-    NimBLEAttValue v = chr->getValue();
-    std::string name(reinterpret_cast<const char*>(v.data()), v.size());
-
-    // Leerzeichen am Rand entfernen
-    const auto first = name.find_first_not_of(' ');
-    const auto last  = name.find_last_not_of(' ');
-    name = (first == std::string::npos) ? "" : name.substr(first, last - first + 1);
-
-    if (name.empty() || name.size() > MAX_NAME_LEN) {
-      // Ungültig: alten Namen wiederherstellen, damit ein Lesen ihn liefert.
-      std::lock_guard<std::mutex> lock(nameMutex);
-      chr->setValue(nameDirty ? pendingName : deviceName);
-      return;
+// Loads animations from flash where needed; a missing one turns its layer off.
+void loadAnimations(Scene& scene) {
+  for (uint8_t i = 0; i < activeLayerCount(scene); ++i) {
+    Layer& layer = scene.layers[i];
+    if (layer.source != LayerSource::ANIMATION) {
+      loadedSlot[i] = NOTHING_LOADED;
+      continue;
     }
-
-    chr->setValue(name);
-    std::lock_guard<std::mutex> lock(nameMutex);
-    pendingName = name;
-    nameDirty   = true;  // Speichern/Advertising-Update erledigt loop()
+    const uint32_t generation = animationStore.generation();
+    if (loadedSlot[i] == layer.id && loadedGeneration[i] == generation) continue;
+    if (animationStore.load(layer.id, renderer.animation(i))) {
+      loadedSlot[i] = layer.id;
+      loadedGeneration[i] = generation;
+    } else {
+      layer.source = LayerSource::EFFECT;
+      layer.id = static_cast<uint8_t>(EffectId::OFF);
+      loadedSlot[i] = NOTHING_LOADED;
+    }
   }
-};
-
-class ServerCallbacks : public NimBLEServerCallbacks {
-  void onConnect(NimBLEServer* server, NimBLEConnInfo& connInfo) override {
-    Serial.printf("BLE verbunden: %s\n", connInfo.getAddress().toString().c_str());
-  }
-  void onDisconnect(NimBLEServer* server, NimBLEConnInfo& connInfo, int reason) override {
-    Serial.printf("BLE getrennt (Grund %d)\n", reason);
-    NimBLEDevice::startAdvertising(ADV_INSTANCE);  // wieder sichtbar werden
-  }
-};
-
-static BrightnessCallbacks brightnessCallbacks;
-static NameCallbacks       nameCallbacks;
-static ServerCallbacks     serverCallbacks;
-
-// Scan-Response (enthält den Gerätenamen) setzen bzw. aktualisieren.
-static void updateScanResponse() {
-  NimBLEExtAdvertisement scanResp;
-  scanResp.setLegacyAdvertising(true);
-  scanResp.setName(deviceName);
-  NimBLEDevice::getAdvertising()->setScanResponseData(ADV_INSTANCE, scanResp);
 }
 
-static void setupBle() {
-  NimBLEDevice::init(deviceName);
-  NimBLEDevice::setPower(3);  // dBm – reicht für Smartphone in der Nähe
-
-  NimBLEServer* server = NimBLEDevice::createServer();
-  server->setCallbacks(&serverCallbacks);
-
-  NimBLEService* service = server->createService(SERVICE_UUID);
-
-  NimBLECharacteristic* brightChr = service->createCharacteristic(
-      BRIGHTNESS_UUID,
-      NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE |
-      NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::NOTIFY);
-  brightChr->setCallbacks(&brightnessCallbacks);
-  brightChr->setValue(static_cast<uint8_t>(brightness));
-
-  nameChr = service->createCharacteristic(
-      NAME_UUID, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE, MAX_NAME_LEN);
-  nameChr->setCallbacks(&nameCallbacks);
-  nameChr->setValue(deviceName);
-
-  server->start();
-
-  // Der vorkompilierte BLE-Stack des ESP32-C6 (Arduino-Core 3.x) hat Extended
-  // Advertising fest aktiviert. Wir senden trotzdem klassisches ("legacy")
-  // Advertising, damit jedes Smartphone/jeder Browser das Gerät findet.
-  // Legacy-Pakete fassen nur 31 Byte: Service-UUID ins Advertising,
-  // Gerätename in die Scan-Response.
-  NimBLEExtAdvertisement advData;
-  advData.setLegacyAdvertising(true);
-  advData.setConnectable(true);
-  advData.setScannable(true);
-  advData.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
-  advData.addServiceUUID(SERVICE_UUID);  // damit der Browser per Service-Filter findet
-  advData.setMinInterval(320);  // 320 * 0,625 ms = 200 ms
-  advData.setMaxInterval(800);  // 800 * 0,625 ms = 500 ms
-
-  NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
-  adv->setInstanceData(ADV_INSTANCE, advData);
-  updateScanResponse();
-  adv->start(ADV_INSTANCE);
+void applyScene(Scene scene) {
+  sanitizeScene(scene);
+  loadAnimations(scene);
+  renderer.setScene(scene);
+  leds.setBrightness(scene.brightness);
 }
 
-// Neuen Namen übernehmen: speichern, GAP-Name und Advertising aktualisieren.
-static void applyPendingName() {
-  {
-    std::lock_guard<std::mutex> lock(nameMutex);
-    deviceName = pendingName;
-    nameDirty  = false;
+// F-PERS-3: start scene if valid and all its animations exist, else the default.
+Scene startScene() {
+  Scene scene;
+  if (!loadStartScene(scene)) return defaultScene();
+  for (uint8_t i = 0; i < activeLayerCount(scene); ++i) {
+    const Layer& layer = scene.layers[i];
+    if (layer.source == LayerSource::ANIMATION && !animationStore.exists(layer.id)) {
+      return defaultScene();
+    }
   }
-  prefs.putString("name", deviceName.c_str());
-  NimBLEDevice::setDeviceName(deviceName);
-
-  NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
-  const bool wasActive = adv->isActive(ADV_INSTANCE);
-  if (wasActive) adv->stop(ADV_INSTANCE);
-  updateScanResponse();
-  // Bei bestehender Verbindung läuft kein Advertising – es startet beim
-  // Trennen automatisch wieder (siehe onDisconnect) mit dem neuen Namen.
-  if (wasActive) adv->start(ADV_INSTANCE);
-
-  Serial.printf("Gerätename geändert: %s\n", deviceName.c_str());
+  return scene;
 }
-// -------------------------------------
+
+void renderFrame() {
+  if (otaUpdate.isActive()) {
+    // F-BLE-3, F-OTA-5: simplified display while updating.
+    renderProgressBar(otaUpdate.progressPerMille(),
+                      otaUpdate.isDone() ? OTA_DONE_COLOR : OTA_PROGRESS_COLOR, frame);
+  } else {
+    renderer.render(millis(), frame);
+  }
+  leds.show(frame);
+}
+
+}  // namespace
 
 void setup() {
-  // Nach dem Reset kurz wach bleiben: so bleibt USB erreichbar und das
-  // Flashen klappt ohne BOOT-Taste.
-  delay(BOOT_DELAY_MS);
+  // No boot delay: the helmet lights up immediately (F-PERS-5). Flash via
+  // USB by holding the BOOT button while plugging in or resetting.
   Serial.begin(115200);
+  setCpuFrequencyMhz(CPU_FREQ_MHZ);
+  Serial.printf("Helmet firmware %s\n", FIRMWARE_VERSION);
+  leds.begin();
 
-  setCpuFrequencyMhz(80);  // Minimum für den Funk-Betrieb, spart trotzdem Strom
+  // NVS and LittleFS are fast to mount; only the very first boot formats LittleFS.
+  storageBegin();
+  animationStore.begin();
 
-  prefs.begin("helm", false);
-  prefs.remove("bright");  // Altlast der Vorversion: Helligkeit wird nicht mehr gespeichert
-  deviceName = prefs.getString("name", DEFAULT_NAME).c_str();
-  if (deviceName.empty() || deviceName.size() > MAX_NAME_LEN) deviceName = DEFAULT_NAME;
+  const Scene scene = startScene();
+  applyScene(scene);
+  renderFrame();  // light up before the slow BLE initialization
+  sceneStore.set(scene);
 
-  strip.begin();
-  strip.clear();
-  strip.show();
+  bleBegin(sceneStore, otaUpdate, animationStore);
 
-  setupBle();
-  Serial.printf("BLE gestartet als \"%s\"\n", deviceName.c_str());
+  enableLoopWDT();  // NF-ROB-4: loop() feeds the watchdog after every iteration
 }
 
 void loop() {
-  strip.clear();
-  strip.setPixelColor(pos, strip.Color(brightness, 0, 0));
-  strip.show();  // blockiert, bis die Übertragung fertig ist
+  static TickType_t lastWake = xTaskGetTickCount();
 
-  pos = (pos + 1) % LED_COUNT;
+  Scene scene;
+  if (sceneStore.takeIfChanged(scene)) applyScene(scene);
 
-  if (nameDirty) applyPendingName();
+  otaUpdate.poll();
+  renderFrame();
+  blePoll();
 
-  delay(STEP_MS);
+  // Fixed frame rate (F-LED-2) without busy waiting (NF-STROM-3).
+  vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(FRAME_MS));
 }

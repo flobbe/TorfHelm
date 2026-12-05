@@ -1,0 +1,18 @@
+# Apache settings for the all-inkl webspace (F-APP-21).
+
+# Web Bluetooth only works in a secure context: always use HTTPS.
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+AddType application/manifest+json .webmanifest
+AddType text/javascript .js
+AddType application/octet-stream .bin
+AddType image/svg+xml .svg
+
+# Always check these for a newer version: service worker, entry page, firmware list.
+<IfModule mod_headers.c>
+  <FilesMatch "^(sw\.js|index\.html|firmware\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

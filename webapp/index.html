@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111">
+  <title>TorfHelm</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header>
+  <h1>TorfHelm</h1>
+  <nav class="tabs" role="tablist">
+    <button id="tab-control" role="tab" aria-selected="true">Steuerung</button>
+    <button id="tab-editor" role="tab" aria-selected="false">Editor</button>
+  </nav>
+  <button id="add" class="primary" aria-label="Helm hinzufügen">+ Helm</button>
+</header>
+
+<main>
+<div id="view-control">
+  <section id="unsupported" hidden>
+    <h2>Web Bluetooth fehlt</h2>
+    <p>Dieser Browser kann sich nicht per Bluetooth mit den Helmen verbinden.</p>
+    <ul>
+      <li><b>Android:</b> Chrome oder Edge verwenden.</li>
+      <li><b>iPhone / iPad:</b> Die Seite in der App <b>Bluefy</b> öffnen (Safari kann kein Web Bluetooth).</li>
+      <li><b>Windows / macOS:</b> Chrome oder Edge verwenden.</li>
+      <li><b>Linux:</b> In Chrome <code>chrome://flags/#enable-experimental-web-platform-features</code>
+        aktivieren und Chrome neu starten.</li>
+    </ul>
+    <p>Die Seite muss per HTTPS (oder über <code>localhost</code>) geladen werden.</p>
+  </section>
+
+  <section id="helmets" aria-label="Helme"></section>
+  <section id="control" aria-label="Steuerung"></section>
+  <section id="animations" aria-label="Eigene Animationen"></section>
+
+  <details id="maintenance">
+    <summary>Wartung</summary>
+    <div id="maintenance-body"></div>
+  </details>
+</div>
+
+<div id="view-editor" hidden></div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

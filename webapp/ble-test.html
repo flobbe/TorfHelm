@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helm – BLE-Test</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 2rem auto; padding: 0 1rem; }
+  button { font-size: 1.1rem; padding: .7rem 1.2rem; }
+  #connect { width: 100%; }
+  input[type=range] { width: 100%; margin: 1.5rem 0 .5rem; }
+  #value { font-size: 2.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  #status { color: #666; margin-top: 1rem; }
+  .error { color: #c00 !important; }
+  [disabled] { opacity: .5; }
+  fieldset { margin-top: 1.5rem; border: 1px solid #ccc; border-radius: 6px; }
+  .row { display: flex; gap: .5rem; }
+  .row input { flex: 1; font-size: 1.1rem; padding: .5rem; min-width: 0; }
+  .hint { color: #666; font-size: .9rem; }
+  #unsupported { display: none; background: #fff4e5; border: 1px solid #f0b060;
+                 border-radius: 6px; padding: .8rem 1rem; margin-bottom: 1rem; }
+  details { margin-top: 2rem; color: #444; }
+  code { background: #eee; padding: 0 .25em; border-radius: 3px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1 id="title">Helm – Helligkeit</h1>
+
+<div id="unsupported">
+  <strong>Web Bluetooth ist in diesem Browser nicht verfügbar.</strong>
+  <ul>
+    <li><b>Android:</b> Chrome oder Edge verwenden.</li>
+    <li><b>iOS:</b> Die Seite in der App <b>Bluefy</b> öffnen.</li>
+    <li><b>Windows / macOS:</b> Chrome oder Edge verwenden.</li>
+    <li><b>Linux:</b> In Chrome <code>chrome://flags/#enable-experimental-web-platform-features</code>
+        öffnen, „Experimental Web Platform features“ auf <i>Enabled</i> stellen und Chrome neu starten.</li>
+  </ul>
+  Die Seite muss außerdem per HTTPS oder über <code>localhost</code> geladen werden.
+</div>
+
+<button id="connect">Verbinden</button>
+
+<input id="slider" type="range" min="0" max="255" value="0" disabled>
+<div id="value">–</div>
+
+<fieldset>
+  <legend>Gerätename</legend>
+  <div class="row">
+    <input id="name" type="text" placeholder="z. B. Helm links" disabled>
+    <button id="rename" disabled>Umbenennen</button>
+  </div>
+  <p class="hint">1–20 Zeichen (Umlaute zählen doppelt). Wird dauerhaft auf dem Gerät gespeichert.</p>
+</fieldset>
+
+<div id="status">Nicht verbunden</div>
+
+<details>
+  <summary>Probleme beim Verbinden?</summary>
+  <ul>
+    <li><b>Linux / Chrome:</b> Web Bluetooth ist dort evtl. noch hinter einem Flag versteckt:
+        <code>chrome://flags/#enable-experimental-web-platform-features</code> aktivieren und Chrome neu starten.
+        Bluetooth muss laufen (<code>bluetoothctl show</code> → <code>Powered: yes</code>).
+        Chrome als Snap/Flatpak hat teils keinen Bluetooth-Zugriff.</li>
+    <li><b>Android:</b> Bluetooth und Standort müssen eingeschaltet sein.</li>
+    <li><b>Gerät taucht nicht auf:</b> Ist es bereits mit einem anderen Handy/Tab verbunden?
+        Solange eine Verbindung besteht, ist es für andere unsichtbar.</li>
+    <li><b>Alter Name in der Geräteauswahl:</b> Browser merken sich Namen eine Weile.
+        Bluetooth kurz aus- und einschalten oder den Browser neu starten hilft meist.</li>
+    <li><b>Diagnose (Chrome):</b> <code>chrome://bluetooth-internals</code></li>
+  </ul>
+</details>
+
+<script>
+const SERVICE = '1fb6c830-ebb2-4534-aa90-33e320ae3658';
+const BRIGHT  = '77901a9d-957d-4f34-91ca-58c36c5a6424';
+const NAME    = '3c1d9d6b-8a4e-4d2f-9b7a-5e0f2c6a1d48';
+const MAX_NAME_BYTES = 20;
+
+const $ = id => document.getElementById(id);
+const btn = $('connect'), slider = $('slider'), valueEl = $('value'), statusEl = $('status');
+const nameInput = $('name'), renameBtn = $('rename'), titleEl = $('title');
+
+const encoder = new TextEncoder(), decoder = new TextDecoder();
+
+let device = null, brightChr = null, nameChr = null;
+
+function status(text, isError = false) {
+  statusEl.textContent = text;
+  statusEl.classList.toggle('error', isError);
+}
+
+function showValue(v) {
+  slider.value = v;
+  valueEl.textContent = `${v}  (${Math.round(v / 2.55)} %)`;
+}
+
+function showName(name) {
+  nameInput.value = name;
+  titleEl.textContent = `${name} – Helligkeit`;
+}
+
+function setControlsEnabled(on) {
+  slider.disabled = nameInput.disabled = renameBtn.disabled = !on;
+}
+
+// Manche Implementierungen kennen writeValueWithoutResponse() nicht.
+async function write(chr, data, withResponse) {
+  if (withResponse && chr.writeValueWithResponse) return chr.writeValueWithResponse(data);
+  if (!withResponse && chr.writeValueWithoutResponse) return chr.writeValueWithoutResponse(data);
+  return chr.writeValue(data);
+}
+
+// Es darf immer nur eine GATT-Operation gleichzeitig laufen. Beim Ziehen des
+// Reglers wird deshalb nur der jeweils neueste Wert gesendet.
+let pending = null, writing = false;
+async function sendBrightness(v) {
+  pending = v;
+  if (writing) return;
+  writing = true;
+  try {
+    while (pending !== null) {
+      const next = pending;
+      pending = null;
+      await write(brightChr, new Uint8Array([next]), false);
+    }
+  } catch (e) {
+    status('Schreiben fehlgeschlagen: ' + e.message, true);
+  } finally {
+    writing = false;
+  }
+}
+
+async function rename() {
+  const name = nameInput.value.trim();
+  const bytes = encoder.encode(name);
+  if (bytes.length === 0 || bytes.length > MAX_NAME_BYTES) {
+    status(`Name muss 1–${MAX_NAME_BYTES} Byte lang sein (aktuell ${bytes.length}).`, true);
+    return;
+  }
+  // Warten, bis ein evtl. laufender Helligkeits-Schreibvorgang fertig ist.
+  while (writing) await new Promise(r => setTimeout(r, 20));
+  writing = true;
+  try {
+    await write(nameChr, bytes, true);
+    showName(decoder.decode(await nameChr.readValue()));
+    status('Name gespeichert: ' + nameInput.value);
+  } catch (e) {
+    status('Umbenennen fehlgeschlagen: ' + e.message, true);
+  } finally {
+    writing = false;
+  }
+}
+
+function onDisconnected() {
+  brightChr = nameChr = null;
+  setControlsEnabled(false);
+  btn.textContent = 'Verbinden';
+  status('Verbindung getrennt');
+}
+
+async function connect() {
+  try {
+    status('Gerät auswählen …');
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+
+    status('Verbinde …');
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    brightChr = await service.getCharacteristic(BRIGHT);
+    nameChr   = await service.getCharacteristic(NAME);
+
+    showValue((await brightChr.readValue()).getUint8(0));
+    // Name direkt vom Gerät lesen – device.name kann vom Browser gecacht sein.
+    const name = decoder.decode(await nameChr.readValue());
+    showName(name);
+
+    // Änderungen von anderen Clients mitbekommen
+    await brightChr.startNotifications();
+    brightChr.addEventListener('characteristicvaluechanged',
+      e => { if (!writing) showValue(e.target.value.getUint8(0)); });
+
+    setControlsEnabled(true);
+    btn.textContent = 'Trennen';
+    status('Verbunden mit ' + name);
+  } catch (e) {
+    status('Fehler: ' + e.message, true);
+  }
+}
+
+if (!navigator.bluetooth) {
+  $('unsupported').style.display = 'block';
+  btn.disabled = true;
+  status('Web Bluetooth nicht verfügbar', true);
+}
+
+btn.addEventListener('click', () => {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  else connect();
+});
+
+slider.addEventListener('input', () => {
+  const v = Number(slider.value);
+  showValue(v);
+  if (brightChr) sendBrightness(v);
+});
+
+renameBtn.addEventListener('click', rename);
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') rename(); });
+</script>
+</body>
+</html>

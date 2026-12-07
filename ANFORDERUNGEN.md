@@ -1,6 +1,6 @@
 # Anforderungen – TorfHelm (LED-Wikingerhelme)
 
-Stand: 2026-12-05 · Status: Entwurf
+Stand: 2026-12-07 · Status: Entwurf
 
 ## 1. Ziel
 
@@ -102,7 +102,7 @@ Die Hörner sind an der Basis dick und an der Spitze dünn. An der Basis reichen
 - **F-PERS-2**: Über die App kann man die aktuelle Szene ausdrücklich **als Start-Szene speichern**. Sie liegt im NVS.
 - **F-PERS-3**: Nach dem Einschalten lädt der Helm die Start-Szene. Fehlt sie oder ist sie ungültig, etwa weil die referenzierte eigene Animation gelöscht wurde, zeigt er einen fest einkompilierten Standard-Effekt.
 - **F-PERS-4**: Der Gerätename bleibt im NVS gespeichert (max. 20 Byte UTF-8).
-- **F-PERS-5**: Der Helm leuchtet **sofort** nach dem Einschalten. Die bisherige Boot-Verzögerung von 3 s entfällt. Firmware wird per BLE-OTA (NF-WART-4) oder über USB nach Drücken des BOOT-Tasters geflasht.
+- **F-PERS-5**: Der Helm leuchtet **sofort** nach dem Einschalten. Die bisherige Boot-Verzögerung von 3 s entfällt. Firmware wird per BLE-OTA (NF-WART-4) oder über USB geflasht, entweder direkt aus der Web-App (F-USB-*) oder mit PlatformIO. Klappt das automatische Umschalten in den Download-Modus nicht, hilft der BOOT-Taster.
 - **F-PERS-6**: Die Sperre (F-LOCK-*) wird **nicht** gespeichert. Nach einem Neustart ist jeder Helm entsperrt.
 
 ### 4.6 BLE
@@ -171,8 +171,24 @@ Ziel: Wer die App hat, kann jeden Helm steuern. Wer nur ein Bluetooth-Handy, abe
 
 ### 5.4 Firmware-Update
 
-- **F-APP-18**: Die App bietet in einem eigenen, etwas versteckten Bereich (z. B. „Wartung“) das Firmware-Update per BLE an (F-OTA-*).
+- **F-APP-18**: Die App bietet in einem eigenen, etwas versteckten Bereich (z. B. „Wartung“) das Firmware-Update per BLE (F-OTA-*) und das Flashen per USB (F-USB-*) an.
 - **F-APP-19**: Während eines Updates warnt die App davor, die Seite zu verlassen, das Display zu sperren oder den Helm auszuschalten.
+
+### 5.4a Firmware per USB flashen
+
+Wenn BLE-OTA nicht geht, lässt sich ein Helm per USB-Kabel direkt aus der Web-App flashen: ein neuer XIAO ohne Helm-Firmware, eine Firmware, die nicht mehr startet oder kein BLE mehr anbietet, oder eine geänderte Partitionstabelle (die kann OTA nicht ändern, F-OTA-3). PlatformIO wird dafür nicht gebraucht.
+
+- **F-USB-1**: Im Bereich „Wartung“ kann man einen per USB angeschlossenen Helm mit der Firmware-Version flashen, die auf dem Webspace angeboten wird (`firmware.json`, F-OTA-1). Eine BLE-Verbindung ist dafür nicht nötig.
+- **F-USB-2**: Die App nutzt die Web Serial API und das ROM-Bootloader-Protokoll des ESP32. Dafür kommt `esptool-js` von Espressif (Apache-2.0) zum Einsatz. Die Bibliothek liegt als fertiges ES-Modul mit Lizenzdatei lokal im Projekt, z. B. in `webapp/vendor/` (NF-STIL-20). Die App bleibt ohne Build-Schritt lauffähig.
+- **F-USB-3**: Die App versetzt den Helm automatisch in den Download-Modus (Reset-Sequenz über USB-Serial-JTAG). Klappt das nicht, zeigt sie eine Anleitung: Helm ausschalten und USB abziehen, BOOT-Taster gedrückt halten, USB einstecken, Taster loslassen, erneut versuchen.
+- **F-USB-4**: Die App erkennt den Chip (ESP32-C3 oder -C6) und wählt das passende Image aus `firmware.json`. Gibt es keins, bricht sie mit einer verständlichen Meldung ab. Vor dem Start zeigt sie Chip und angebotene Version. Die installierte Version ist per USB nicht bekannt, eine Downgrade-Warnung wie bei F-OTA-7 entfällt.
+- **F-USB-5**: Geschrieben werden Bootloader, Partitionstabelle, `otadata`-Startdaten (`boot_app0.bin`) und die App, jeweils einzeln an ihrem Offset. Ein zusammengeführtes Gesamt-Image ist nicht erlaubt, weil es die Lücken dazwischen und damit den NVS-Bereich überschreiben würde. NVS und LittleFS bleiben so erhalten: Gerätename, Start-Szene und eigene Animationen überstehen das Flashen. Passen sie nach einer geänderten Partitionstabelle nicht mehr, gilt NF-ROB-2.
+- **F-USB-6** (optional): Mit der Option „Werkszustand“ löscht die App vorher den gesamten Flash. Weil dabei Name, Start-Szene und eigene Animationen verloren gehen, fragt sie ausdrücklich nach.
+- **F-USB-7**: Vor dem Schreiben prüft die App Größe und CRC32 jeder Datei gegen `firmware.json`. Nach dem Schreiben prüft sie jeden Bereich per MD5 im Bootloader (`esptool-js`). Danach startet sie den Helm neu. Schlägt etwas fehl, meldet die App das verständlich und erlaubt einen neuen Versuch. Der ROM-Bootloader ist immer erreichbar, ein Helm kann also nicht unbrauchbar werden.
+- **F-USB-8**: Die App zeigt Fortschritt und geschätzte Restdauer und warnt wie bei F-APP-19 davor, die Seite zu verlassen oder das Kabel abzuziehen.
+- **F-USB-9**: USB-Flashen braucht Web Serial, also Chrome oder Edge auf dem Desktop (Windows, macOS, Linux). Auf Android geht es nur, wenn der Browser Web Serial über USB unterstützt, auf iOS gar nicht. Fehlt Web Serial, blendet die App die Funktion aus und nennt den Grund. Belegt ein anderes Programm die Schnittstelle (z. B. `pio device monitor`) oder fehlen unter Linux die Rechte (Gruppe `dialout`), zeigt sie einen Hinweis dazu.
+- **F-USB-10**: Zugriffsschutz (F-SEC-*) und Sperre (F-LOCK-*) gelten beim USB-Flashen nicht. Wer den Helm per Kabel anschließt, hat physischen Zugriff und gilt damit als berechtigt.
+- **F-USB-11**: Der Firmware-Build legt neben dem App-Image auch `bootloader.bin`, `partitions.bin` und `boot_app0.bin` in `webapp/firmware/` ab und trägt sie mit Offset, Größe und CRC32 pro Chip in `firmware.json` ein. Die bisherigen Felder bleiben unverändert, damit BLE-OTA weiter funktioniert. Wo ein Service Worker läuft, speichert er auch diese Dateien zwischen (F-OTA-1).
 
 ### 5.5 Auslieferung und Plattformen
 
@@ -181,7 +197,7 @@ Ziel: Wer die App hat, kann jeden Helm steuern. Wer nur ein Bluetooth-Handy, abe
 - **F-APP-22**: Unterstützte Plattformen:
   - Android: Chrome oder Edge
   - iOS: Bluefy-Browser, weil Safari kein Web Bluetooth unterstützt. Dort genügt die Online-Nutzung.
-  - Desktop: Chrome oder Edge, zum Entwickeln und Testen
+  - Desktop: Chrome oder Edge, zum Entwickeln und Testen sowie zum Flashen per USB (F-USB-9)
 - **F-APP-23**: Unterstützt der Browser kein Web Bluetooth, zeigt die App plattformspezifische Hinweise an.
 - **F-APP-24**: Die Bedienung ist auf Smartphones optimiert: große Touch-Ziele, auch im Dunkeln gut ablesbar (dunkles Design).
 
@@ -214,7 +230,7 @@ Ziel: Wer die App hat, kann jeden Helm steuern. Wer nur ein Bluetooth-Handy, abe
 - **NF-WART-1**: Die Firmware ist in Module gegliedert, z. B. LED-Ausgabe, Effekte, Keyframe-Player, Speicher, BLE-Protokoll, Zugriffsschutz/Sperre und OTA.
 - **NF-WART-2**: Ein neuer eingebauter Effekt braucht nur eine neue Effekt-Klasse und einen Eintrag in einer Registry (siehe F-EFF-2).
 - **NF-WART-3**: Das BLE-Protokoll ist in einer eigenen Datei dokumentiert, z. B. `PROTOKOLL.md`.
-- **NF-WART-4**: Firmware-Updates laufen **über BLE-OTA** (F-OTA-*) und weiterhin über USB. Für USB-Flashen hält man beim Einstecken bzw. Reset den BOOT-Taster gedrückt.
+- **NF-WART-4**: Firmware-Updates laufen **über BLE-OTA** (F-OTA-*) und weiterhin über USB, entweder aus der Web-App (F-USB-*) oder mit PlatformIO. Klappt das automatische Umschalten in den Download-Modus nicht, hält man beim Einstecken bzw. Reset den BOOT-Taster gedrückt.
 
 ### 6.4 Code-Stil
 
@@ -278,6 +294,8 @@ Diese Skizze ist ein Startpunkt für die Umsetzung und keine feste Anforderung.
 - LittleFS: eigene Animationen, eine Datei pro Animation (Header mit Name, Anzahl Keyframes und CRC, danach die Keyframes binär)
 - Partitionstabelle (4 MB Flash): NVS, otadata, 2 × App-Slot (je ca. 1,9 MB), LittleFS (mind. 64 KB)
 
+**Firmware-Dateien auf dem Webspace** (`webapp/firmware/`, pro Chip): App-Image für BLE-OTA und USB, dazu Bootloader, Partitionstabelle und `boot_app0.bin` nur für USB (F-USB-11). Offsets beim ESP32-C3/-C6: Bootloader `0x0`, Partitionstabelle `0x8000`, `otadata` `0xE000`, App `0x10000`. Die Offsets stehen in `firmware.json`, damit die App sie nicht fest eingebaut hat.
+
 **Blockgröße beim Transfer**: Die App richtet sich nach der ausgehandelten MTU (je nach Handy etwa 185 bis 512 Byte) und nimmt konservativ maximal 180 Byte Nutzdaten pro Block. Ein OTA-Image von ca. 1 MB dauert damit je nach Handy grob 1 bis 5 Minuten.
 
 ## 8. Abgrenzung (nicht im Umfang)
@@ -290,6 +308,8 @@ Diese Skizze ist ein Startpunkt für die Umsetzung und keine feste Anforderung.
 - Helm-zu-Helm-Kommunikation
 - WLAN, Cloud-Anbindung oder Backend-Server
 - Native Apps (Android/iOS)
+- USB-Flashen beliebiger lokaler Firmware-Dateien aus der Web-App (dafür gibt es PlatformIO bzw. per BLE die Schaltfläche „Datei …“)
+- USB-Flashen vom iPhone oder iPad
 - Musik- oder Sound-Reaktion
 
 ## 9. Offene Punkte
@@ -308,3 +328,4 @@ Derzeit keine.
 8. Animations-Editor mit Vorschau in der App
 9. Deployment auf all-inkl, PWA und Offline-Betrieb (optional)
 10. Weitere Effekte, Feinschliff, Stromoptimierung anhand der Messungen
+11. Firmware-Flashen per USB aus der Web-App: Export der Zusatzdateien im Build, `esptool-js` einbinden, Ablauf unter „Wartung“

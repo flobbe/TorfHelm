@@ -2,9 +2,10 @@
 //
 // App files: served from the cache at once and refreshed in the background,
 // so a new version is active from the next start on.
-// Firmware: always fetched fresh if possible, the cached copy is the fallback (F-OTA-1).
+// Firmware (also the extra images for USB, F-USB-11): always fetched fresh if possible,
+// the cached copy is the fallback (F-OTA-1).
 
-// Add new app files to APP_FILES. scripts/deploy.sh replaces the cache name on every deployment.
+// Add new app files to APP_FILES. scripts/deploy-*.sh replace the cache name on every deployment.
 const CACHE = 'helme-v1';
 const APP_FILES = [
   './',
@@ -19,6 +20,10 @@ const APP_FILES = [
   'js/player.js',
   'js/protocol.js',
   'js/ui.js',
+  'js/md5.js',
+  'js/usb-flash.js',
+  'js/usb-panel.js',
+  'vendor/esptool-js/esptool.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

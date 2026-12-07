@@ -5,6 +5,7 @@ import { Helmet } from './helmet.js';
 import { loadImage, loadManifest } from './firmware.js';
 import { $, fill, fromHex, h, toHex, toast } from './ui.js';
 import { addToEditor, initEditor, showEditor, targetsChanged } from './editor.js';
+import { initUsbPanel, usbPanel } from './usb-panel.js';
 
 const helmets = new Map();  // device id -> Helmet
 const selected = new Set();  // device ids for (group) control, F-APP-7
@@ -395,7 +396,7 @@ function renderAnimations() {
     h('p', { class: 'hint' }, 'Neue Animationen gestaltest du im Editor (oben).'));
 }
 
-// ---------------- Maintenance (F-APP-10, F-APP-18) ----------------
+// ---------------- Maintenance (F-APP-10, F-APP-18, F-USB-*) ----------------
 
 function warnUnload(e) {
   e.preventDefault();
@@ -484,10 +485,11 @@ function renderMaintenance(force = false) {
 
   const body = $('maintenance-body');
   if (connected.length === 0) {
-    body.replaceChildren(h('p', { class: 'muted' }, 'Kein Helm verbunden.'));
+    // USB flashing (F-USB-1) needs no Bluetooth connection.
+    fill(body, h('p', { class: 'muted' }, 'Kein Helm per Bluetooth verbunden.'), usbPanel());
     return;
   }
-  body.replaceChildren(...connected.map(helmet => {
+  fill(body, connected.map(helmet => {
     const nameInput = h('input', { type: 'text', value: helmet.name, maxlength: P.MAX_NAME_BYTES });
     const rename = async () => {
       try {
@@ -504,7 +506,7 @@ function renderMaintenance(force = false) {
         h('button', { onclick: rename }, 'Umbenennen')),
       h('p', { class: 'hint' }, '1–20 Byte, Umlaute zählen doppelt. Wird auf dem Helm gespeichert.'),
       firmwareBlock(helmet));
-  }));
+  }), usbPanel());
 }
 
 // ---------------- Start ----------------
@@ -535,6 +537,7 @@ function registerServiceWorker() {
 }
 
 initEditor({ targets });
+initUsbPanel(() => manifest);
 $('tab-control').addEventListener('click', () => showView('control'));
 $('tab-editor').addEventListener('click', () => showView('editor'));
 registerServiceWorker();

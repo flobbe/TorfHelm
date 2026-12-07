@@ -48,11 +48,27 @@ constexpr size_t UPLOAD_BEGIN_LEN = 8;
 constexpr size_t UPLOAD_DATA_HEADER_LEN = 3;
 constexpr size_t DOWNLOAD_CHUNK_LEN = 480;
 
+// The prebuilt BLE stack of the ESP32-C6 has extended advertising enabled, the one of the
+// ESP32-C3 has not, and NimBLE-Arduino offers different advertising classes for the two.
+// Both variants below send the same legacy advertising, so every phone finds the helmet
+// (F-BLE-2). Legacy packets hold only 31 bytes: service UUID in the advertising data,
+// name in the scan response.
+#if CONFIG_BT_NIMBLE_EXT_ADV
 constexpr uint8_t ADV_INSTANCE = 0;
+#endif
 constexpr int8_t TX_POWER_DBM = 3;  // NF-STROM-1: enough for a phone nearby
 constexpr uint16_t ADV_UNIT_US = 625;
 constexpr uint16_t ADV_MIN_INTERVAL = 200000 / ADV_UNIT_US;  // 200 ms
 constexpr uint16_t ADV_MAX_INTERVAL = 500000 / ADV_UNIT_US;  // 500 ms
+
+// Starts advertising again with the data set up by startAdvertising().
+void resumeAdvertising() {
+#if CONFIG_BT_NIMBLE_EXT_ADV
+  NimBLEDevice::startAdvertising(ADV_INSTANCE);
+#else
+  NimBLEDevice::startAdvertising();
+#endif
+}
 
 // ---------------- State ----------------
 
@@ -412,7 +428,7 @@ class ServerCallbacks : public NimBLEServerCallbacks {
       }
     }
     // F-BLE-4: keep advertising so more clients can connect.
-    NimBLEDevice::startAdvertising(ADV_INSTANCE);
+    resumeAdvertising();
   }
 
   void onDisconnect(NimBLEServer*, NimBLEConnInfo& connInfo, int reason) override {
@@ -425,7 +441,7 @@ class ServerCallbacks : public NimBLEServerCallbacks {
     if (uploadState == UploadState::RECEIVING && uploadConn == conn) {
       uploadState = UploadState::IDLE;
     }
-    NimBLEDevice::startAdvertising(ADV_INSTANCE);  // F-BLE-1
+    resumeAdvertising();  // F-BLE-1
   }
 };
 
@@ -441,6 +457,8 @@ ServerCallbacks serverCallbacks;
 
 // ---------------- Advertising ----------------
 
+#if CONFIG_BT_NIMBLE_EXT_ADV  // ESP32-C6
+
 void updateScanResponse() {
   NimBLEExtAdvertisement scanResponse;
   scanResponse.setLegacyAdvertising(true);
@@ -449,10 +467,6 @@ void updateScanResponse() {
 }
 
 void startAdvertising() {
-  // The prebuilt BLE stack of the ESP32-C6 (Arduino core 3.x) always has
-  // extended advertising enabled. We still send legacy advertising so every
-  // phone and browser finds the helmet (F-BLE-2). Legacy packets hold only
-  // 31 bytes: service UUID in the advertising data, name in the scan response.
   NimBLEExtAdvertisement advData;
   advData.setLegacyAdvertising(true);
   advData.setConnectable(true);
@@ -468,6 +482,48 @@ void startAdvertising() {
   adv->start(ADV_INSTANCE);
 }
 
+// Changes the name in the scan response, also while advertising.
+void refreshAdvertisedName() {
+  NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
+  const bool wasActive = adv->isActive(ADV_INSTANCE);
+  if (wasActive) adv->stop(ADV_INSTANCE);
+  updateScanResponse();
+  if (wasActive) adv->start(ADV_INSTANCE);
+}
+
+#else  // ESP32-C3
+
+void updateScanResponse() {
+  NimBLEAdvertisementData scanResponse;
+  scanResponse.setName(deviceName);
+  NimBLEDevice::getAdvertising()->setScanResponseData(scanResponse);
+}
+
+void startAdvertising() {
+  NimBLEAdvertisementData advData;
+  advData.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
+  advData.addServiceUUID(SERVICE_UUID);
+
+  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+  adv->setAdvertisementData(advData);
+  adv->enableScanResponse(true);
+  adv->setMinInterval(ADV_MIN_INTERVAL);
+  adv->setMaxInterval(ADV_MAX_INTERVAL);
+  updateScanResponse();
+  adv->start();
+}
+
+// Changes the name in the scan response, also while advertising.
+void refreshAdvertisedName() {
+  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+  const bool wasActive = adv->isAdvertising();
+  if (wasActive) adv->stop();
+  updateScanResponse();
+  if (wasActive) adv->start();
+}
+
+#endif
+
 // ---------------- Main loop work ----------------
 
 void applyPendingName() {
@@ -479,11 +535,7 @@ void applyPendingName() {
   saveDeviceName(deviceName);
   NimBLEDevice::setDeviceName(deviceName);
 
-  NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
-  const bool wasActive = adv->isActive(ADV_INSTANCE);
-  if (wasActive) adv->stop(ADV_INSTANCE);
-  updateScanResponse();
-  if (wasActive) adv->start(ADV_INSTANCE);
+  refreshAdvertisedName();
 
   Serial.printf("Device name changed: %s\n", deviceName.c_str());
 }

@@ -35,7 +35,7 @@ Viking helmets with glowing horns. Each helmet has an LED strip in each horn, dr
 
 ## Hardware
 
-- [Seeed Studio XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/). The design also fits the XIAO ESP32-C3.
+- [Seeed Studio XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) or [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/). The firmware is built for both.
 - 2 × WS2812B strips with 10 LEDs each, one per horn, on pins **D3** and **D10**
 - 3.7 V / 1000 mAh LiPo battery on the XIAO's battery pads, with a power switch. The LEDs run directly from the battery, without a 5 V boost converter.
 
@@ -65,9 +65,9 @@ More detailed documentation, in German:
 With [PlatformIO](https://platformio.org/):
 
 ```sh
-pio run                 # build; also writes webapp/firmware/
-pio run -t upload       # flash over USB
-pio device monitor      # serial output (115200 baud)
+pio run                                   # build for ESP32-C6 and -C3; also writes webapp/firmware/
+pio run -e seeed_xiao_esp32c6 -t upload   # flash over USB (or -e seeed_xiao_esp32c3)
+pio device monitor                        # serial output (115200 baud)
 ```
 
 The firmware starts right away and has no boot delay. If flashing over USB cannot reach the bootloader, hold the **BOOT** button while plugging in or resetting the board.

@@ -3,7 +3,7 @@
     "version": "0.5.0",
     "file": "firmware-esp32c6.bin",
     "size": 831616,
-    "crc32": 3562177879,
+    "crc32": 3226894531,
     "usb": [
       {
         "offset": 0,
@@ -27,7 +27,39 @@
         "offset": 65536,
         "file": "firmware-esp32c6.bin",
         "size": 831616,
-        "crc32": 3562177879
+        "crc32": 3226894531
+      }
+    ]
+  },
+  "esp32c3": {
+    "version": "0.5.0",
+    "file": "firmware-esp32c3.bin",
+    "size": 712336,
+    "crc32": 2818544416,
+    "usb": [
+      {
+        "offset": 0,
+        "file": "bootloader-esp32c3.bin",
+        "size": 19456,
+        "crc32": 3534975025
+      },
+      {
+        "offset": 32768,
+        "file": "partitions-esp32c3.bin",
+        "size": 3072,
+        "crc32": 1225515127
+      },
+      {
+        "offset": 57344,
+        "file": "boot_app0-esp32c3.bin",
+        "size": 8192,
+        "crc32": 2212059949
+      },
+      {
+        "offset": 65536,
+        "file": "firmware-esp32c3.bin",
+        "size": 712336,
+        "crc32": 2818544416
       }
     ]
   }

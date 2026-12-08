@@ -7,7 +7,7 @@ const FILE_TYPE = 'helm-animation';
 const FILE_VERSION = 1;
 export const MAX_KEYFRAMES = 64;
 export const MAX_TIME_MS = 65535;
-export const DEFAULT_LEDS = 7;
+export const DEFAULT_LEDS = 10;
 
 // animation = { id, name, leds, keyframes: [{ colors: [0xRRGGBB, ...], holdMs, fadeMs }] }
 

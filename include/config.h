@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 // Shown in the app; compared with firmware.json for updates (F-OTA-7).
-constexpr char FIRMWARE_VERSION[] = "0.5.0";
+constexpr char FIRMWARE_VERSION[] = "0.5.1";
 // BLE protocol version (F-BLE-6), see PROTOKOLL.md. Increase on incompatible changes.
 constexpr uint8_t PROTOCOL_VERSION = 1;
 
@@ -16,7 +16,7 @@ constexpr uint16_t N_PHYSICAL = 10;  // physical LEDs per horn, index 0 = base
 
 // Logical LEDs per horn as seen by effects, animations and the app (F-MAP-2, F-MAP-7).
 // Must match the mapping table in led_output.cpp (checked by static_assert there).
-constexpr uint16_t N_LOGICAL = 7;
+constexpr uint16_t N_LOGICAL = 10;
 // Both horns as one strip in "continuous" mode (F-HORN-3).
 constexpr uint16_t N_CONTINUOUS = 2 * N_LOGICAL;
 

@@ -12,7 +12,7 @@ Mehrere Wikingerhelme haben LED-beleuchtete Hörner. Jeder Helm spielt eigenstä
 |---|---|
 | Controller | Seeed Studio XIAO ESP32-C3 oder ESP32-C6, ein Controller pro Helm |
 | Stromversorgung | LiPo-Akku 3,7 V / 1000 mAh. Er versorgt die LEDs **direkt** (ohne 5-V-Boost). Ein harter Ein/Aus-Schalter trennt die Batterie, sonst gibt es keine Bedienelemente am Helm (außer dem BOOT-Taster auf dem XIAO). |
-| LEDs | 2 Streifen à 10 × WS2812B, einer pro Horn, an zwei getrennten Datenpins: **D3** und **D10**. Davon werden 7 pro Horn genutzt (F-MAP-7). |
+| LEDs | 2 Streifen à 10 × WS2812B, einer pro Horn, an zwei getrennten Datenpins: **D3** und **D10**. Alle 10 pro Horn werden genutzt (F-MAP-7). |
 | Funk | WLAN dauerhaft aus (Energiespar), nur BLE aktiv |
 | App | Web-App mit Web Bluetooth, statisch gehostet über HTTPS auf dem eigenen Webspace; GitHub Pages ist eine Alternative |
 | Betrieb ohne App | Der Helm zeigt auch ohne BLE-Verbindung Animationen an. Die App wird nur zum Umstellen gebraucht. |
@@ -49,11 +49,11 @@ Die Hörner sind an der Basis dick und an der Spitze dünn. An der Basis reichen
 - **F-MAP-4**: Beide Hörner verwenden dieselbe Tabelle.
 - **F-MAP-5**: Alle LED-Ausgaben laufen über das Mapping, auch die OTA-Fortschrittsanzeige (F-OTA-5).
 - **F-MAP-6**: Die App liest `N_LOGICAL` aus dem Info-Bereich (F-BLE-5) und passt Editor und Vorschau daran an.
-- **F-MAP-7**: Mapping pro Horn mit 10 physischen LEDs (Index 0 = Basis). Übersprungen werden 1, 3 und 5, ab der physischen LED 6 wird gedimmt. Daraus ergibt sich **`N_LOGICAL` = 7**.
+- **F-MAP-7**: Mapping pro Horn mit 10 physischen LEDs (Index 0 = Basis). Keine LED wird übersprungen, alle werden zur Spitze hin zunehmend gedimmt. Daraus ergibt sich **`N_LOGICAL` = 10**.
   | Physisch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
   |---|---|---|---|---|---|---|---|---|---|---|
-  | Logisch | 0 | – | 1 | – | 2 | – | 3 | 4 | 5 | 6 |
-  | Faktor | 100 % | aus | 100 % | aus | 100 % | aus | 85 % | 70 % | 55 % | 40 % |
+  | Logisch | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+  | Faktor | 85 % | 80 % | 80 % | 50 % | 45 % | 45 % | 45 % | 40 % | 35 % | 25 % |
 
   Die Dimmfaktoren sind Startwerte und werden bei Bedarf im Code angepasst.
 - **F-MAP-8**: Übersprungene LEDs sind dunkel, ziehen aber weiter ihren Ruhestrom (ca. 0,5–1 mA pro LED).
@@ -89,7 +89,7 @@ Die Hörner sind an der Basis dick und an der Spitze dünn. An der Basis reichen
 - **F-KEY-2**: Zwischen zwei Keyframes wird entweder hart umgeschaltet oder linear überblendet, wählbar pro Keyframe über die Übergangszeit (0 = hart).
 - **F-KEY-3**: Eine Animation läuft endlos in einer Schleife.
 - **F-KEY-4**: Eigene Animationen werden auf dem Helm im Flash gespeichert (LittleFS) und bleiben über Neustarts erhalten.
-- **F-KEY-5**: Der Helm speichert bis zu **16 eigene Animationen** mit je bis zu **64 Keyframes**. Bei 7 logischen LEDs sind das 21 Byte Farben plus 4 Byte Zeiten pro Keyframe, also etwa 1,6 KB pro Animation und insgesamt höchstens etwa 26 KB.
+- **F-KEY-5**: Der Helm speichert bis zu **16 eigene Animationen** mit je bis zu **64 Keyframes**. Bei 10 logischen LEDs sind das 30 Byte Farben plus 4 Byte Zeiten pro Keyframe, also etwa 2,2 KB pro Animation und insgesamt höchstens etwa 35 KB.
 - **F-KEY-5a**: Eine Animation speichert, für wie viele logische LEDs sie erstellt wurde. Passt die Zahl nicht zur Firmware, etwa nach einer Änderung des Mappings, lehnt der Helm die Animation ab, und die App meldet das.
 - **F-KEY-6**: Über BLE lassen sich eigene Animationen auflisten, hochladen, auslesen, umbenennen und löschen.
 - **F-KEY-7**: Ein Upload wird erst nach vollständigem und fehlerfreiem Empfang übernommen (Längen- und CRC-Prüfung). Ein abgebrochener Upload hinterlässt keine kaputte Datei.
@@ -216,7 +216,7 @@ Wenn BLE-OTA nicht geht, lässt sich ein Helm per USB-Kabel direkt aus der Web-A
   | Ruhestrom von 20 × WS2812B (auch wenn dunkel) | ca. 10–20 mA |
   | **Bleibt für das Leuchten der LEDs** | **ca. 115–135 mA im Mittel** |
 
-  Bei Rot leuchtet nur ein Farbkanal, also etwa ein Drittel des Weiß-Stroms (grob 12–15 mA pro LED bei vollem Rot). Mit `MAX_BRIGHTNESS` = 50 % und 14 genutzten LEDs (davon 8 gedimmt) ergibt sich bei dauerhaft vollem Rot grob 70–80 mA. Das liegt deutlich im Budget. Dauerhaftes volles Weiß (ca. 215 mA) liegt darüber und verkürzt die Laufzeit auf grob 4 h, was akzeptiert wird (NF-STROM-2).- **NF-STROM-5**: Die LEDs laufen direkt am LiPo (4,2 V voll bis ca. 3,3 V leer). Mit sinkender Spannung werden Blau und Grün dunkler und die Farben verschieben sich. Das wird akzeptiert. Eine Farbkorrektur ist nicht gefordert, weil es keine Spannungsmessung gibt.
+  Bei Rot leuchtet nur ein Farbkanal, also etwa ein Drittel des Weiß-Stroms (grob 12–15 mA pro LED bei vollem Rot). Mit `MAX_BRIGHTNESS` = 50 % und 20 genutzten LEDs (alle gedimmt, im Mittel ca. 53 %) ergibt sich bei dauerhaft vollem Rot grob 65–80 mA. Das liegt deutlich im Budget. Dauerhaftes volles Weiß (ca. 215 mA) liegt darüber und verkürzt die Laufzeit auf grob 4 h, was akzeptiert wird (NF-STROM-2).- **NF-STROM-5**: Die LEDs laufen direkt am LiPo (4,2 V voll bis ca. 3,3 V leer). Mit sinkender Spannung werden Blau und Grün dunkler und die Farben verschieben sich. Das wird akzeptiert. Eine Farbkorrektur ist nicht gefordert, weil es keine Spannungsmessung gibt.
 
 ### 6.2 Robustheit
 

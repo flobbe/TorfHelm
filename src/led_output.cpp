@@ -16,8 +16,16 @@ constexpr int8_t SKIPPED = -1;
 // near the thin tip sit close to the wall and look brighter, so they are dimmed.
 // The dimming factors are starting values and may be tuned on the real horns.
 constexpr MapEntry HORN_MAP[N_PHYSICAL] = {
-    {0, 100}, {SKIPPED, 0}, {1, 100}, {SKIPPED, 0}, {2, 100},
-    {SKIPPED, 0}, {3, 85}, {4, 70}, {5, 55}, {6, 40},
+    {0, 85},
+    {1, 80},
+    {2, 80},
+    {3, 50},
+    {4, 45},
+    {5, 45},
+    {6, 45},
+    {7, 40},
+    {8, 35},
+    {9, 25},
 };
 
 // Every logical LED must appear exactly once, in order base -> tip.

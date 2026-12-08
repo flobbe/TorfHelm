@@ -49,7 +49,7 @@ Ist der Helm gesperrt, muss eine neue Verbindung innerhalb von 2 s die passende 
 READ liefert JSON, z. B.:
 
 ```json
-{"fw":"0.4.0","proto":1,"chip":"esp32c6","leds":7,"effects":5,"anims":2,"maxAnims":16,"maxKeyframes":64,"lock":0}
+{"fw":"0.4.0","proto":1,"chip":"esp32c6","leds":10,"effects":5,"anims":2,"maxAnims":16,"maxKeyframes":64,"lock":0}
 ```
 
 | Feld | Bedeutung |
@@ -149,7 +149,7 @@ Dasselbe Format dient für Upload, Speicherung und Download:
 | 4 | 20 Byte | Name, UTF-8, mit Nullen aufgefüllt |
 | 24 | … | Keyframes |
 
-Ein Keyframe besteht aus `leds × 3` Byte RGB (logische LED 0 = Basis zuerst), dann u16 Haltezeit in ms, dann u16 Übergangszeit in ms (0 = hart umschalten, F-KEY-2). Bei 7 LEDs sind das 25 Byte pro Keyframe. Die Animation läuft in einer Schleife; nach dem letzten Keyframe wird zum ersten übergeblendet.
+Ein Keyframe besteht aus `leds × 3` Byte RGB (logische LED 0 = Basis zuerst), dann u16 Haltezeit in ms, dann u16 Übergangszeit in ms (0 = hart umschalten, F-KEY-2). Bei 10 LEDs sind das 34 Byte pro Keyframe. Die Animation läuft in einer Schleife; nach dem letzten Keyframe wird zum ersten übergeblendet.
 
 Auf dem Helm liegt jede Animation in `/anim/<Platz>.bin` in LittleFS, gefolgt von ihrer CRC-32 (u32).
 

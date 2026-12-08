@@ -43,7 +43,7 @@ Viking helmets with glowing horns. Each helmet has an LED strip in each horn, dr
 
 The Fritzing source is in [`schematic/`](schematic/).
 
-To make each horn look evenly lit, the firmware maps the 10 physical LEDs to 7 logical ones. Some LEDs near the wide base stay off, and the LEDs near the narrow tip are dimmed. Effects and the editor only work with the logical LEDs.
+To make each horn look evenly lit, the firmware maps the 10 physical LEDs to 10 logical ones and dims them more towards the narrow tip. Effects and the editor only work with the logical LEDs.
 
 ## Repository layout
 

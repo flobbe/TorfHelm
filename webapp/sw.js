@@ -32,7 +32,10 @@ const APP_FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)));
+  // cache: 'reload' bypasses the browser's HTTP cache, otherwise a new version could be
+  // filled with stale CSS/JS next to a fresh index.html.
+  event.waitUntil(caches.open(CACHE).then(cache =>
+    cache.addAll(APP_FILES.map(url => new Request(url, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -56,7 +59,7 @@ async function networkFirst(request) {
 async function staleWhileRevalidate(request, event) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
-  const update = fetch(request).then(response => {
+  const update = fetch(request, { cache: 'no-cache' }).then(response => {
     if (response.ok) cache.put(request, response.clone());
     return response;
   });

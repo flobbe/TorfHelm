@@ -48,8 +48,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
-h1 { margin: 0; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; letter-spacing: 0.02em; }
-h1 .logo { width: 32px; height: 32px; border-radius: 8px; }
+h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.02em; }
 h2 { margin: 0 0 12px; font-size: 1.1rem; }
 h3 {
   margin: 18px 0 6px;
@@ -311,7 +310,7 @@ input.invalid { border-color: #ff5252; }
 }
 
 @media (max-width: 420px) {
-  h1 span { display: none; }
+  header h1 { display: none; }
   section, details { padding: 14px 12px; border-radius: 14px; }
   .horns { gap: 10px; }
 }

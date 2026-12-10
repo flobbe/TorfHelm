@@ -10,9 +10,10 @@ AddType text/javascript .js
 AddType application/octet-stream .bin
 AddType image/svg+xml .svg
 
-# Always check these for a newer version: service worker, entry page, firmware list.
+# Always check these for a newer version: service worker, app files, firmware list.
+# Revalidation is cheap (304), and app files must never be mixed from two versions.
 <IfModule mod_headers.c>
-  <FilesMatch "^(sw\.js|index\.html|firmware\.json)$">
+  <FilesMatch "\.(js|css|html|webmanifest|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>

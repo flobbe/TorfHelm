@@ -14,6 +14,7 @@ const APP_FILES = [
   'css/app.css',
   'js/main.js',
   'js/editor.js',
+  'js/color-picker.js',
   'js/firmware.js',
   'js/helmet.js',
   'js/library.js',

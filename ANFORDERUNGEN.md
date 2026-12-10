@@ -158,7 +158,7 @@ Ziel: Wer die App hat, kann jeden Helm steuern. Wer nur ein Bluetooth-Handy, abe
 - **F-APP-8**: Änderungen an Reglern wie Helligkeit, Tempo oder Farbe werden live übertragen. Bei schnellen Änderungen wird nur der jeweils neueste Wert gesendet.
 - **F-APP-9**: Über die Schaltfläche „Als Start-Szene speichern“ wird die aktuelle Szene pro Helm oder für die ausgewählte Gruppe gespeichert.
 - **F-APP-10**: Gerätename ändern.
-- **F-APP-11**: **Helm sperren / entsperren**: Für jeden verbundenen Helm gibt es einen Schalter „Nur für mich“ (F-LOCK-*). Die App zeigt den Sperrstatus deutlich an und weist darauf hin, dass die Sperre bis zum Ausschalten gilt.
+- **F-APP-11**: **Helm sperren / entsperren**: Für jeden verbundenen Helm gibt es neben dem Verbindungsstatus einen Schalter „für andere sperren“ (F-LOCK-*). Die App zeigt den Sperrstatus deutlich an. Beim Sperren weist sie in einer kurzen Meldung darauf hin, dass die Sperre bis zum Ausschalten gilt.
 - **F-APP-12**: Ist ein Helm von einem anderen Handy gesperrt, zeigt die App beim Verbindungsversuch eine verständliche Meldung („Helm ist gesperrt“) statt eines technischen Fehlers.
 
 ### 5.3 Animations-Editor
@@ -199,7 +199,7 @@ Wenn BLE-OTA nicht geht, lässt sich ein Helm per USB-Kabel direkt aus der Web-A
   - iOS: Bluefy-Browser, weil Safari kein Web Bluetooth unterstützt. Dort genügt die Online-Nutzung.
   - Desktop: Chrome oder Edge, zum Entwickeln und Testen sowie zum Flashen per USB (F-USB-9)
 - **F-APP-23**: Unterstützt der Browser kein Web Bluetooth, zeigt die App plattformspezifische Hinweise an.
-- **F-APP-24**: Die Bedienung ist auf Smartphones optimiert: große Touch-Ziele, auch im Dunkeln gut ablesbar (dunkles Design).
+- **F-APP-24**: Die Bedienung ist auf Smartphones optimiert: große Touch-Ziele, auch im Dunkeln gut ablesbar (dunkles Design). Farben wählt man direkt auf der Seite statt im Farbdialog des Systems: vorgegebene Farbfelder, dahinter Schieberegler für Farbton, Sättigung und (im Editor) Helligkeit.
 
 ## 6. Nicht-funktionale Anforderungen
 

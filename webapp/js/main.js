@@ -3,9 +3,10 @@
 import * as P from './protocol.js';
 import { Helmet } from './helmet.js';
 import { loadImage, loadManifest } from './firmware.js';
-import { $, fill, fromHex, h, toHex, toast } from './ui.js';
+import { $, fill, h, toast } from './ui.js';
 import { addToEditor, initEditor, showEditor, targetsChanged } from './editor.js';
 import { initUsbPanel, usbPanel } from './usb-panel.js';
+import { colorPicker } from './color-picker.js';
 
 const helmets = new Map();  // device id -> Helmet
 const selected = new Set();  // device ids for (group) control, F-APP-7
@@ -99,7 +100,7 @@ async function restoreKnownHelmets() {
 async function toggleLock(helmet, locked) {
   try {
     await helmet.setLocked(locked);
-    toast(locked ? `${helmet.name} ist jetzt nur für dich steuerbar (bis zum Ausschalten)`
+    toast(locked ? `${helmet.name} ist jetzt für andere gesperrt (bis zum Ausschalten)`
                  : `${helmet.name} ist wieder für alle steuerbar`);
   } catch (e) {
     toast(`${helmet.name}: ${e.message}`, true);
@@ -118,7 +119,7 @@ function renderHelmets() {
   for (const helmet of helmets.values()) {
     const active = ['connected', 'connecting', 'reconnecting'].includes(helmet.status);
     section.append(h('div', { class: 'helmet stack' },
-      h('div', { class: 'row' },
+      h('div', { class: 'helmet-row' },
         h('input', {
           type: 'checkbox',
           'aria-label': `${helmet.name} steuern`,
@@ -130,24 +131,26 @@ function renderHelmets() {
             renderAll();
           },
         }),
-        h('div', { class: 'grow' },
-          h('div', { class: 'name' }, helmet.name),
-          h('span', { class: `badge ${helmet.status}` }, STATUS_TEXT[helmet.status]),
-          helmet.busy ? h('span', { class: 'muted' }, ` ${helmet.busy} …`) : null,
-          helmet.error && helmet.status !== 'connected'
-            ? h('div', { class: 'muted' }, helmet.error) : null),
+        h('div', { class: 'name' }, helmet.name),
         active
-          ? h('button', { onclick: () => helmet.disconnect() }, 'Trennen')
-          : h('button', { onclick: () => connectHelmet(helmet) }, 'Verbinden')),
-      helmet.connected && !helmet.incompatible
-        ? h('label', { class: 'check' },
-          h('input', {
-            type: 'checkbox',
-            checked: helmet.lock === P.LOCK_STATE.MINE,
-            onchange: e => toggleLock(helmet, e.target.checked),
-          }),
-          'Nur für mich', h('span', { class: 'muted' }, '(gilt bis zum Ausschalten)'))
-        : null,
+          ? h('button', { class: 'small', onclick: () => helmet.disconnect() }, 'Trennen')
+          : h('button', { class: 'small', onclick: () => connectHelmet(helmet) }, 'Verbinden'),
+        h('div', { class: 'meta' },
+          h('span', { class: `badge ${helmet.status}` }, STATUS_TEXT[helmet.status]),
+          // F-APP-11: lock switch right next to the status, saves a line
+          helmet.connected && !helmet.incompatible
+            ? h('label', { class: 'switch' },
+              h('input', {
+                type: 'checkbox',
+                role: 'switch',
+                checked: helmet.lock === P.LOCK_STATE.MINE,
+                onchange: e => toggleLock(helmet, e.target.checked),
+              }),
+              'für andere sperren')
+            : null,
+          helmet.busy ? h('span', { class: 'muted' }, `${helmet.busy} …`) : null),
+        helmet.error && helmet.status !== 'connected'
+          ? h('div', { class: 'meta muted' }, helmet.error) : null),
       helmet.incompatible
         ? h('p', { class: 'warn' },
           `Die Firmware (Protokoll ${helmet.info.proto}) passt nicht zu dieser App ` +
@@ -211,12 +214,13 @@ function rangeField(label, binding, min, max, value, param) {
 function paramField(param, index, value) {
   const binding = `p${index}`;
   if (param.type === 'color') {
-    return h('div', { class: 'field' },
-      h('label', {}, param.name),
-      h('input', {
-        type: 'color', value: toHex(value), 'data-bind': binding,
-        oninput: e => changeScene(scene => writeBinding(scene, binding, fromHex(e.target.value))),
-      }));
+    const picker = colorPicker({
+      value,
+      key: `control-${editLayer}-${binding}`,
+      onChange: color => changeScene(scene => writeBinding(scene, binding, color)),
+    });
+    picker.dataset.bind = binding;
+    return h('div', { class: 'field' }, h('label', {}, param.name), picker);
   }
   if (param.type === 'choice') {
     return h('div', { class: 'field' },
@@ -265,10 +269,12 @@ function updateControlValues(scene) {
       continue;
     }
     const value = readBinding(scene, binding);
-    if (el.tagName === 'BUTTON') {
+    if (el.setColor) {
+      el.setColor(value);
+    } else if (el.tagName === 'BUTTON') {
       el.setAttribute('aria-pressed', String(Number(el.dataset.value) === value));
     } else if (el !== document.activeElement) {
-      el.value = el.type === 'color' ? toHex(value) : value;
+      el.value = value;
     }
   }
   for (const out of section.querySelectorAll('[data-out]')) {
@@ -327,8 +333,9 @@ function renderControl(force = false) {
       h('h3', {}, 'Allgemein'),
       rangeField('Helligkeit', 'brightness', P.BRIGHTNESS.min, P.BRIGHTNESS.max, scene.brightness),
       rangeField('Tempo', 'tempo', P.TEMPO.min, P.TEMPO.max, scene.tempo),
-      h('button', { class: 'primary', onclick: saveStartScene }, 'Als Start-Szene speichern'),
-      h('p', { class: 'hint' }, 'Ohne Speichern gelten Änderungen nur bis zum Ausschalten.')));
+      h('div', { class: 'save-row' },
+        h('button', { class: 'small accent', onclick: saveStartScene }, 'Als Start-Szene speichern'),
+        h('p', { class: 'hint' }, 'Ohne Speichern gelten Änderungen nur bis zum Ausschalten.'))));
 }
 
 // F-APP-9
@@ -388,9 +395,10 @@ function renderAnimations() {
     helmet.animations.map(animation => h('div', { class: 'animation' },
       h('div', { class: 'grow' }, animation.name,
         h('div', { class: 'muted' }, `${animation.keyframes} Keyframes · Platz ${animation.slot + 1}`)),
-      h('button', { onclick: () => openInEditor(helmet, animation) }, 'Editor'),
-      h('button', { onclick: () => renameAnimation(helmet, animation) }, 'Umbenennen'),
-      h('button', { class: 'danger', onclick: () => deleteAnimation(helmet, animation) }, 'Löschen'))),
+      h('div', { class: 'actions' },
+        h('button', { class: 'small', onclick: () => openInEditor(helmet, animation) }, 'Editor'),
+        h('button', { class: 'small', onclick: () => renameAnimation(helmet, animation) }, 'Umbenennen'),
+        h('button', { class: 'small danger', onclick: () => deleteAnimation(helmet, animation) }, 'Löschen')))),
     h('p', { class: 'muted' },
       `${helmet.animations.length} von ${helmet.info.maxAnims} Plätzen belegt`),
     h('p', { class: 'hint' }, 'Neue Animationen gestaltest du im Editor (oben).'));
@@ -505,6 +513,7 @@ function renderMaintenance(force = false) {
       h('div', { class: 'row' }, h('div', { class: 'grow' }, nameInput),
         h('button', { onclick: rename }, 'Umbenennen')),
       h('p', { class: 'hint' }, '1–20 Byte, Umlaute zählen doppelt. Wird auf dem Helm gespeichert.'),
+      h('hr', { class: 'sep' }),
       firmwareBlock(helmet));
   }), usbPanel());
 }

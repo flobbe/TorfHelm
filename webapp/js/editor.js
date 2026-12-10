@@ -1,21 +1,21 @@
 // Animation editor with live preview (F-APP-13 .. F-APP-17).
 
 import * as P from './protocol.js';
-import { $, fill, fromHex, h, toHex, toast } from './ui.js';
+import { $, fill, h, toHex, toast } from './ui.js';
+import { PRESETS, colorPicker } from './color-picker.js';
 import {
   DEFAULT_LEDS, MAX_KEYFRAMES, MAX_TIME_MS, blankKeyframe, createAnimation, exportFile, importFile,
   loadLibrary, newId, saveLibrary,
 } from './library.js';
 import { renderAnimation, totalDuration } from './player.js';
 
-const PALETTE = [0xFF0000, 0xFF6000, 0xFFC000, 0x00FF00, 0x00FFFF, 0x0040FF, 0xA000FF, 0xFFFFFF, 0x000000];
 const SAVE_DELAY_MS = 300;
 
 let getTargets = () => [];
 let library = [];
 let currentId = null;
 let kfIndex = 0;
-let paintColor = PALETTE[0];
+let paintColor = PRESETS[0];
 let playing = true;
 let previewStart = 0;
 let pausedAt = 0;
@@ -225,18 +225,13 @@ function hornView(colors, editable) {
 }
 
 function paletteRow() {
-  const custom = h('input', {
-    type: 'color', value: toHex(paintColor), 'aria-label': 'Eigene Farbe',
-    oninput: e => selectColor(fromHex(e.target.value)),
+  return colorPicker({
+    value: paintColor,
+    key: 'editor',
+    withOff: true,
+    withBrightness: true,
+    onChange: color => { paintColor = color; },
   });
-  return h('div', { class: 'palette', id: 'editor-palette' },
-    PALETTE.map(c => h('button', {
-      class: 'swatch', style: { background: c ? toHex(c) : '#000' },
-      'aria-pressed': String(c === paintColor),
-      'aria-label': c ? toHex(c) : 'Aus',
-      onclick: () => selectColor(c),
-    }, c ? '' : 'aus')),
-    h('label', { class: 'swatch custom', 'aria-pressed': String(!PALETTE.includes(paintColor)) }, custom));
 }
 
 function timeline(anim) {
@@ -338,11 +333,6 @@ function togglePlay(e) {
 }
 
 // ---------------- Editing actions ----------------
-
-function selectColor(color) {
-  paintColor = color;
-  $('editor-palette')?.replaceWith(paletteRow());
-}
 
 function setLed(index, element) {
   const kf = current().keyframes[kfIndex];

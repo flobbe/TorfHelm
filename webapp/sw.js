@@ -2,7 +2,7 @@
 //
 // App files: served from the cache at once and refreshed in the background,
 // so a new version is active from the next start on.
-// Firmware (also the extra images for USB, F-USB-11): always fetched fresh if possible,
+// Firmware (also the extra images for USB, F-USB-11) and its changelog: always fetched fresh if possible,
 // the cached copy is the fallback (F-OTA-1).
 
 // Add new app files to APP_FILES. scripts/deploy-*.sh replace the cache name on every deployment.
@@ -15,6 +15,8 @@ const APP_FILES = [
   'js/main.js',
   'js/editor.js',
   'js/color-picker.js',
+  'js/changelog.js',
+  'changelog.json',
   'js/firmware.js',
   'js/helmet.js',
   'js/library.js',
@@ -73,7 +75,7 @@ async function staleWhileRevalidate(request, event) {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/firmware/')) {
+  if (url.pathname.includes('/firmware/') || url.pathname.endsWith('/changelog.json')) {
     event.respondWith(networkFirst(event.request));
   } else {
     event.respondWith(staleWhileRevalidate(event.request, event));

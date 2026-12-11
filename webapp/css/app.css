@@ -250,6 +250,18 @@ input.invalid { border-color: #ff5252; }
   color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000;
 }
 
+/* ---- Firmware changelog (F-APP-19a) ---- */
+details.changelog { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
+details.changelog > summary { min-height: var(--small); font-size: 0.9rem; font-weight: 500; color: var(--muted); justify-content: flex-start; gap: 6px; }
+details.changelog > summary::after { font-size: 1.2rem; }
+details.changelog > ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; }
+details.changelog > ul > li { padding: 8px 10px; border-radius: 10px; background: #0e0e10; border: 1px solid var(--line); }
+details.changelog > ul > li + li { margin-top: 6px; }
+details.changelog > ul > li.new { border-color: var(--warn); }
+details.changelog ul ul { margin: 4px 0 0; padding-left: 18px; color: #d0d0d6; }
+.cl-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.badge.new { background: var(--warn); color: #000; }
+
 /* ---- Toast ---- */
 #toast {
   position: fixed;

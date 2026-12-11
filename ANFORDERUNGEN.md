@@ -173,6 +173,7 @@ Ziel: Wer die App hat, kann jeden Helm steuern. Wer nur ein Bluetooth-Handy, abe
 
 - **F-APP-18**: Die App bietet in einem eigenen, etwas versteckten Bereich (z. B. „Wartung“) das Firmware-Update per BLE (F-OTA-*) und das Flashen per USB (F-USB-*) an.
 - **F-APP-19**: Während eines Updates warnt die App davor, die Seite zu verlassen, das Display zu sperren oder den Helm auszuschalten.
+- **F-APP-19a**: Unter „Wartung“ kann man bei der Firmware eine kurze Änderungsliste (Changelog) auf Deutsch aufklappen. Versionen, die neuer sind als die auf dem Helm installierte, sind hervorgehoben. Die Einträge stehen in `webapp/changelog.json` und werden bei jeder neuen Firmware-Version ergänzt.
 
 ### 5.4a Firmware per USB flashen
 

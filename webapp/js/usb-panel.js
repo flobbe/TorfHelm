@@ -1,6 +1,7 @@
 // "Per USB flashen" in the maintenance section (F-USB-*).
 
 import { fill, h, toast } from './ui.js';
+import { changelogView } from './changelog.js';
 
 // usb-flash.js pulls in esptool-js (about 300 KB). It is loaded only when needed, so phones
 // without Web Serial never download it.
@@ -58,6 +59,7 @@ function renderIdle() {
     offered.length
       ? h('div', { class: 'muted' }, `Angeboten: ${offered.join(', ')}`)
       : h('div', { class: 'muted' }, 'Keine Firmware für USB auf dem Server'),
+    changelogView(),
     h('label', { class: 'check' }, eraseBox, 'Werkszustand',
       h('span', { class: 'muted' }, '(löscht vorher alles, auch Name, Start-Szene und Animationen)')),
     h('button', { disabled: offered.length === 0, onclick: start }, 'Helm per USB flashen'),

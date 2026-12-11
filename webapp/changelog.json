@@ -1,0 +1,25 @@
+[
+  {
+    "version": "0.5.2",
+    "date": "2026-12-11",
+    "changes": [
+      "Linkes Horn jetzt an Pin D1 statt D3. Vor dem Update den Draht umlöten, sonst bleibt das linke Horn dunkel."
+    ]
+  },
+  {
+    "version": "0.5.1",
+    "date": "2026-12-08",
+    "changes": [
+      "Alle 10 LEDs pro Horn werden genutzt (vorher 7), zur Spitze hin stufenweise gedimmt. Das Horn leuchtet gleichmäßiger.",
+      "Eigene Animationen für 7 LEDs passen nicht mehr und müssen neu angelegt werden."
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-07",
+    "changes": [
+      "Erste Version: Effekte, eigene Animationen, Horn-Modi, Start-Szene, Sperre und Update per Bluetooth.",
+      "Für XIAO ESP32-C3 und ESP32-C6, Flashen auch per USB aus der App."
+    ]
+  }
+]

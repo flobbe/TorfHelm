@@ -17,6 +17,7 @@ When the user asks for it, work through these steps in order:
 2. **Only for firmware changes:**
    - Bump `FIRMWARE_VERSION` in `include/config.h` (semver): patch for bug fixes and tuning (e.g. mapping or dimming factors), minor for new features. Ask the user if unsure.
    - If the BLE protocol changed incompatibly, also increase `PROTOCOL_VERSION` and update `PROTOKOLL.md`.
+   - Add an entry for the new version at the top of `webapp/changelog.json`: date and one or two short German sentences from the user's point of view (F-APP-19a). Mention anything the user has to do, e.g. rewiring or recreating animations.
    - Build with `pio run` (builds C6 and C3). The build regenerates `webapp/firmware/`. If the build fails, stop and report the error; do not deploy.
 3. **Commit:** Stage only the files that belong to the change; for firmware changes include `webapp/firmware/`. Do not commit unrelated files (e.g. `3d/`). The commit message briefly describes what changed and why. For firmware changes, put the new version in the first line, e.g. `firmware 0.5.1: dim horn tips less`. Do not push unless the user asks.
 4. **Deploy:** Run `scripts/deploy-lftp.sh` (without `--build`, the firmware is already built). The script uploads `webapp/` via FTPS and reads host, user and password from `deploy.env`.

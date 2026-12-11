@@ -7,6 +7,7 @@ import { $, fill, h, toast } from './ui.js';
 import { addToEditor, initEditor, showEditor, targetsChanged } from './editor.js';
 import { initUsbPanel, usbPanel } from './usb-panel.js';
 import { colorPicker } from './color-picker.js';
+import { changelogView, loadChangelog } from './changelog.js';
 
 const helmets = new Map();  // device id -> Helmet
 const selected = new Set();  // device ids for (group) control, F-APP-7
@@ -471,6 +472,7 @@ function firmwareBlock(helmet) {
       entry ? h('div', { class: newer ? 'warn' : 'muted' },
         newer ? `Update verfügbar: ${entry.version}` : `Aktuell (angeboten: ${entry.version})`)
         : h('div', { class: 'muted' }, 'Keine Firmware für diesen Chip auf dem Server')),
+    changelogView(helmet.info.fw),
     busy
       ? h('div', {},
         h('progress', { max: 1, value: 0, 'data-progress': helmet.id }),
@@ -558,7 +560,7 @@ if (!navigator.bluetooth) {
   $('add').addEventListener('click', addHelmet);
   restoreKnownHelmets();
 }
-loadManifest().then(m => {
+Promise.all([loadManifest(), loadChangelog()]).then(([m]) => {
   manifest = m;
   renderMaintenance(true);
 });

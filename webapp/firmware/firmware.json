@@ -1,9 +1,9 @@
 {
   "esp32c6": {
-    "version": "0.5.1",
+    "version": "0.5.2",
     "file": "firmware-esp32c6.bin",
     "size": 827600,
-    "crc32": 3231163092,
+    "crc32": 2787607424,
     "usb": [
       {
         "offset": 0,
@@ -27,15 +27,15 @@
         "offset": 65536,
         "file": "firmware-esp32c6.bin",
         "size": 827600,
-        "crc32": 3231163092
+        "crc32": 2787607424
       }
     ]
   },
   "esp32c3": {
-    "version": "0.5.1",
+    "version": "0.5.2",
     "file": "firmware-esp32c3.bin",
     "size": 712352,
-    "crc32": 2503792871,
+    "crc32": 205376367,
     "usb": [
       {
         "offset": 0,
@@ -59,7 +59,7 @@
         "offset": 65536,
         "file": "firmware-esp32c3.bin",
         "size": 712352,
-        "crc32": 2503792871
+        "crc32": 205376367
       }
     ]
   }

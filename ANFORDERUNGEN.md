@@ -12,7 +12,7 @@ Mehrere Wikingerhelme haben LED-beleuchtete Hörner. Jeder Helm spielt eigenstä
 |---|---|
 | Controller | Seeed Studio XIAO ESP32-C3 oder ESP32-C6, ein Controller pro Helm |
 | Stromversorgung | LiPo-Akku 3,7 V / 1000 mAh. Er versorgt die LEDs **direkt** (ohne 5-V-Boost). Ein harter Ein/Aus-Schalter trennt die Batterie, sonst gibt es keine Bedienelemente am Helm (außer dem BOOT-Taster auf dem XIAO). |
-| LEDs | 2 Streifen à 10 × WS2812B, einer pro Horn, an zwei getrennten Datenpins: **D3** und **D10**. Alle 10 pro Horn werden genutzt (F-MAP-7). |
+| LEDs | 2 Streifen à 10 × WS2812B, einer pro Horn, an zwei getrennten Datenpins: **D1** und **D10**. Alle 10 pro Horn werden genutzt (F-MAP-7). |
 | Funk | WLAN dauerhaft aus (Energiespar), nur BLE aktiv |
 | App | Web-App mit Web Bluetooth, statisch gehostet über HTTPS auf dem eigenen Webspace; GitHub Pages ist eine Alternative |
 | Betrieb ohne App | Der Helm zeigt auch ohne BLE-Verbindung Animationen an. Die App wird nur zum Umstellen gebraucht. |
@@ -33,7 +33,7 @@ Mehrere Wikingerhelme haben LED-beleuchtete Hörner. Jeder Helm spielt eigenstä
 
 ### 4.1 LED-Ausgabe
 
-- **F-LED-1**: Die Firmware steuert zwei Streifen über zwei getrennte GPIOs an (D3 und D10). Pins und physische LED-Anzahl sind als Konstanten konfigurierbar. D3 und D10 sind auf dem XIAO ESP32-C3 und dem C6 weder Strapping- noch UART-Pins.
+- **F-LED-1**: Die Firmware steuert zwei Streifen über zwei getrennte GPIOs an (D1 und D10). Pins und physische LED-Anzahl sind als Konstanten konfigurierbar. D1 und D10 sind auf dem XIAO ESP32-C3 und dem C6 weder Strapping- noch UART-Pins.
 - **F-LED-2**: Die Firmware rendert Animationen mit fester Bildrate (Ziel: 50 fps, mindestens 30 fps). Die Tempoangaben sind zeitbasiert, also in ms, und hängen nicht von der Bildrate ab.
 - **F-LED-3**: Die LED-Index-Richtung ist fest: Basis → Spitze.
 - **F-LED-4**: In der Firmware ist ein fester Maximalwert für die Helligkeit einkompiliert (`MAX_BRIGHTNESS` = **50 %**, also 128 von 255; siehe NF-STROM-2). Die globale Helligkeit aus der App (1–100) bezieht sich auf den Bereich bis zu diesem Maximum: 100 = `MAX_BRIGHTNESS`. Eine dynamische, verbrauchsabhängige Anpassung gibt es nicht.
@@ -318,7 +318,7 @@ Derzeit keine.
 
 ## 10. Vorgeschlagene Umsetzungsreihenfolge
 
-1. Hardware auf zwei Streifen an D3/D10 umstellen, Boot-Verzögerung entfernen, Render-Loop mit fester Bildrate, LED-Mapping physisch ↔ logisch, Horn-Modi „gespiegelt“, „getrennt“ und „durchgehend“
+1. Hardware auf zwei Streifen an D1/D10 umstellen, Boot-Verzögerung entfernen, Render-Loop mit fester Bildrate, LED-Mapping physisch ↔ logisch, Horn-Modi „gespiegelt“, „getrennt“ und „durchgehend“
 2. Effekt-Registry mit 3 bis 4 eingebauten Effekten, Szene-Struct, `MAX_BRIGHTNESS`
 3. Partitionstabelle mit OTA-Slots und LittleFS; BLE-OTA früh umsetzen, damit weitere Updates ohne USB gehen
 4. BLE-Protokoll v1 (Info, Effektkatalog, Szene, Befehl, Auth) und `PROTOKOLL.md`

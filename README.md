@@ -36,7 +36,7 @@ Viking helmets with glowing horns. Each helmet has an LED strip in each horn, dr
 ## Hardware
 
 - [Seeed Studio XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) or [XIAO ESP32-C3](https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/). The firmware is built for both.
-- 2 × WS2812B strips with 10 LEDs each, one per horn, on pins **D3** and **D10**
+- 2 × WS2812B strips with 10 LEDs each, one per horn, on pins **D1** (left horn) and **D10** (right horn)
 - 3.7 V / 1000 mAh LiPo battery on the XIAO's battery pads, with a power switch. The LEDs run directly from the battery, without a 5 V boost converter.
 
 ![Schematic](schematic/schematic.svg)

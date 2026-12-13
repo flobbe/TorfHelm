@@ -470,7 +470,7 @@ function firmwareBlock(helmet) {
   return h('div', { class: 'stack' },
     h('div', {}, `Firmware ${helmet.info.fw} (${helmet.info.chip})`,
       entry ? h('div', { class: newer ? 'warn' : 'muted' },
-        newer ? `Update verfügbar: ${entry.version}` : `Aktuell (angeboten: ${entry.version})`)
+        newer ? `Update verfügbar: ${entry.version}` : `Aktuell (verfügbare Version: ${entry.version})`)
         : h('div', { class: 'muted' }, 'Keine Firmware für diesen Chip auf dem Server')),
     changelogView(helmet.info.fw),
     busy

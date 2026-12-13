@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-13",
+    "changes": [
+      "Effekt „Füllen“ hat einen neuen Parameter „Richtung“: von unten oder von oben."
+    ]
+  },
+  {
     "version": "0.5.2",
     "date": "2026-12-11",
     "changes": [

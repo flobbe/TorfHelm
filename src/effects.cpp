@@ -274,17 +274,18 @@ class SparkleEffect : public Effect {
   static constexpr uint8_t FADE_PER_STEP = 18;  // a sparkle fades out in ~0.3 s
 };
 
-// ---------------- Fill from bottom ----------------
+// ---------------- Fill from bottom or top ----------------
 
 constexpr ParamDesc FILL_PARAMS[] = {
     {"Farbe", ParamType::COLOR, 0, 0xFFFFFF, RED, nullptr},
     {"Dauer (ms)", ParamType::NUMBER, 200, 10000, 1500, nullptr},
     {"Ablauf", ParamType::CHOICE, 0, 1, 0, "Füllen, dann neu|Füllen und leeren"},
+    {"Richtung", ParamType::CHOICE, 0, 1, 0, "Von unten|Von oben"},
 };
 
 class FillEffect : public Effect {
  public:
-  constexpr FillEffect() : Effect("Füllen", FILL_PARAMS, 3) {}
+  constexpr FillEffect() : Effect("Füllen", FILL_PARAMS, 4) {}
 
   bool isPerHorn() const override { return true; }
 
@@ -292,6 +293,7 @@ class FillEffect : public Effect {
     const Rgb color = rgbFromHex(ctx.params[0]);
     const uint32_t durationMs = ctx.params[1];
     const bool emptyAgain = ctx.params[2] == 1;
+    const bool fromTop = ctx.params[3] == 1;
 
     // Fill level in 1/256 LED steps for a smooth front.
     uint32_t level;
@@ -307,7 +309,7 @@ class FillEffect : public Effect {
     for (uint16_t i = 0; i < count; ++i) {
       const uint32_t start = i * 256u;
       const uint8_t l = level >= start + 255 ? 255 : (level > start ? level - start : 0);
-      leds[i] = scaleColor(color, l);
+      leds[fromTop ? count - 1 - i : i] = scaleColor(color, l);
     }
   }
 };

@@ -16,6 +16,7 @@ const APP_FILES = [
   'js/editor.js',
   'js/color-picker.js',
   'js/changelog.js',
+  'js/presets.js',
   'changelog.json',
   'js/firmware.js',
   'js/helmet.js',

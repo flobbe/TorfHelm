@@ -77,7 +77,7 @@ Die Hörner sind an der Basis dick und an der Spitze dünn. An der Basis reichen
   | Regenbogen | Tempo, Richtung |
   | Zwei-Farben-Wechsel / Blinken | Farbe 1, Farbe 2, Tempo |
   | Funkeln (Sparkle) | Grundfarbe, Funkelfarbe, Dichte |
-  | Füllen von unten nach oben | Farbe, Tempo |
+  | Füllen von unten oder von oben | Farbe, Tempo, Ablauf, Richtung |
 - **F-EFF-2**: Jeder Effekt beschreibt seine Parameter selbst (Name, Typ, Wertebereich, Standardwert). Die App liest diese Beschreibung vom Helm und baut die Bedienelemente daraus. So braucht ein neuer Effekt in der Firmware keine Änderung an der App.
 - **F-EFF-3**: Es gibt die Parametertypen Farbe (RGB), Zahl mit Bereich (z. B. Tempo) und Auswahl (z. B. Richtung oder Palette).
 - **F-EFF-4**: Alle Effekte funktionieren in allen drei Horn-Modi, im Modus „durchgehend“ also auf 2 × `N_LOGICAL` LEDs.
@@ -164,10 +164,11 @@ Ziel: Wer die App hat, kann jeden Helm steuern. Wer nur ein Bluetooth-Handy, abe
 ### 5.3 Animations-Editor
 
 - **F-APP-13**: Ein Editor zeigt ein Horn als `N_LOGICAL` gleich große LEDs. Man wählt eine Farbe und tippt LEDs an, um sie einzufärben.
-- **F-APP-14**: Keyframes lassen sich hinzufügen, duplizieren, löschen und umsortieren. Pro Keyframe werden Halte- und Übergangszeit eingestellt.
+- **F-APP-14**: Keyframes lassen sich hinzufügen, duplizieren, löschen und umsortieren. Pro Keyframe werden Halte- und Übergangszeit eingestellt. Ein neuer, leerer Keyframe hat 100 ms Haltezeit und 500 ms Übergang.
 - **F-APP-15**: Die App zeigt eine Live-Vorschau der Animation im Browser, auch ohne verbundenen Helm.
 - **F-APP-16**: Animationen werden lokal in der App (Browser-Speicher) verwaltet und können auf einen oder mehrere Helme hochgeladen werden.
 - **F-APP-17** (optional): Animationen lassen sich als Datei exportieren und importieren, z. B. um sie auf andere Handys zu übertragen.
+- **F-APP-17a**: Der Editor bietet vordefinierte Animationen als Vorlagen an (z. B. Zuckerstange, Weihnachtslichter, Herzschlag, Glut, Blaulicht, Regenbogen-Treppe, Blitz). Eine Vorlage wird für die LED-Anzahl des verbundenen Helms erzeugt und als normale Animation in „Meine Animationen“ abgelegt, wo man sie ändern und hochladen kann.
 
 ### 5.4 Firmware-Update
 

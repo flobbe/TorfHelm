@@ -57,7 +57,7 @@ function renderIdle() {
     h('p', { class: 'hint' }, 'Für neue Helme oder wenn das Update per Bluetooth nicht geht: den Helm per ' +
       'USB-Kabel an diesen Computer anschließen. Name, Start-Szene und eigene Animationen bleiben erhalten.'),
     offered.length
-      ? h('div', { class: 'muted' }, `Angeboten: ${offered.join(', ')}`)
+      ? h('div', { class: 'muted' }, `Verfügbare Version: ${offered.join(', ')}`)
       : h('div', { class: 'muted' }, 'Keine Firmware für USB auf dem Server'),
     changelogView(),
     h('label', { class: 'check' }, eraseBox, 'Werkszustand',

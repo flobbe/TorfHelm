@@ -8,6 +8,7 @@ import {
   loadLibrary, newId, saveLibrary,
 } from './library.js';
 import { renderAnimation, totalDuration } from './player.js';
+import { PRESETS as ANIMATION_PRESETS } from './presets.js';
 
 const SAVE_DELAY_MS = 300;
 
@@ -125,7 +126,7 @@ function librarySection(anim) {
           render();
         },
       }, library.map(a => h('option', { value: a.id, selected: a.id === currentId }, a.name)))
-      : h('p', { class: 'muted' }, 'Noch keine Animation. Lege eine neue an.'),
+      : h('p', { class: 'muted' }, 'Noch keine Animation. Lege eine neue an oder nimm eine Vorlage.'),
     h('div', { class: 'row wrap', style: { marginTop: '10px' } },
       h('button', { class: 'primary', onclick: newAnimation }, 'Neu'),
       anim ? h('button', { onclick: duplicateAnimation }, 'Duplizieren') : null,
@@ -133,6 +134,17 @@ function librarySection(anim) {
       h('button', { onclick: () => fileInput.click() }, 'Importieren'),
       fileInput,
       anim ? h('button', { class: 'danger', onclick: deleteAnimation }, 'Löschen') : null),
+    h('select', {
+      'aria-label': 'Vorlage hinzufügen',
+      style: { marginTop: '10px' },
+      onchange: e => {
+        const preset = ANIMATION_PRESETS[Number(e.target.value)];
+        e.target.value = '';
+        if (preset) addPreset(preset);
+      },
+    },
+    h('option', { value: '', selected: true }, 'Vorlage hinzufügen …'),
+    ANIMATION_PRESETS.map((preset, i) => h('option', { value: i }, preset.name))),
     h('p', { class: 'hint' },
       'Animationen werden in diesem Browser gespeichert. Mit Exportieren und Importieren ' +
       'kommen sie auf andere Handys.'));
@@ -384,6 +396,18 @@ function newAnimation() {
   kfIndex = 0;
   saveNow();
   render();
+}
+
+// Adds a copy of a predefined animation, built for the LED count of the connected helmet.
+function addPreset(preset) {
+  const leds = defaultLeds();
+  const keyframes = preset.build(leds).slice(0, MAX_KEYFRAMES);
+  library.push({ id: newId(), name: preset.name, leds, keyframes });
+  currentId = library[library.length - 1].id;
+  kfIndex = 0;
+  saveNow();
+  render();
+  toast(`Vorlage „${preset.name}“ hinzugefügt`);
 }
 
 function duplicateAnimation() {

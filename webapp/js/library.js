@@ -29,7 +29,7 @@ export function newId() {
 }
 
 export function blankKeyframe(leds) {
-  return { colors: new Array(leds).fill(0), holdMs: 500, fadeMs: 0 };
+  return { colors: new Array(leds).fill(0), holdMs: 100, fadeMs: 500 };
 }
 
 export function createAnimation(name, leds) {

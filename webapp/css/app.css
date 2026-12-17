@@ -152,6 +152,13 @@ input[type=range]::-moz-range-thumb {
   box-shadow: 0 2px 8px #0008;
 }
 
+/* Touch screens: sliders are driven by initTouchSliders() in ui.js, so the start of a
+   scroll gesture does not move them. Horizontal drags over them must not pan the page. */
+@media (pointer: coarse) {
+  input[type=range] { pointer-events: none; }
+  .field, .cp-row { touch-action: pan-y; }
+}
+
 /* ---- Layout helpers ---- */
 .row { display: flex; gap: 8px; align-items: center; }
 .row > .grow, .grow { flex: 1; min-width: 0; }
@@ -207,6 +214,19 @@ input.invalid { border-color: #ff5252; }
 .field label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
 
 .save-row { padding-top: 6px; }
+
+/* "Getrennt": both horns side by side, compact enough for phones. */
+.horn-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.horn-columns > div { min-width: 0; }
+.horn-columns > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
+.horn-columns h3 { margin-top: 4px; }
+.horn-columns select { padding: 0 28px 0 10px; background-position: right 14px center, right 8px center; }
+.horn-columns .segmented { flex-direction: column; }
+.horn-columns .field label { flex-wrap: wrap; font-size: 0.9rem; }
+.horn-columns .palette { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
+.horn-columns .swatch { width: 34px; height: 34px; }
+.horn-columns .cp-panel { padding: 8px; }
+.horn-columns .cp-row { grid-template-columns: 1fr; gap: 0; }
 .save-row .hint { margin-top: 6px; }
 
 /* ---- Custom animations ---- */

@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 // Shown in the app; compared with firmware.json for updates (F-OTA-7).
-constexpr char FIRMWARE_VERSION[] = "0.6.0";
+constexpr char FIRMWARE_VERSION[] = "0.7.0";
 // BLE protocol version (F-BLE-6), see PROTOKOLL.md. Increase on incompatible changes.
 constexpr uint8_t PROTOCOL_VERSION = 1;
 

@@ -61,7 +61,7 @@ Die Hörner sind an der Basis dick und an der Spitze dünn. An der Basis reichen
 ### 4.2 Horn-Modus
 
 - **F-HORN-1**: Im Standardmodus **gespiegelt** zeigen beide Hörner dieselbe Animation synchron.
-- **F-HORN-2**: Im Modus **getrennt** hat jedes Horn eine eigene Szene mit eigenem Effekt, eigenen Parametern und eigener Animation.
+- **F-HORN-2**: Im Modus **getrennt** hat jedes Horn eine eigene Szene mit eigenem Effekt, eigenen Parametern und eigener Animation. Die App zeigt die Einstellungen für linkes und rechtes Horn nebeneinander, ohne Umschalten.
 - **F-HORN-3**: Im Modus **durchgehend** werden beide Hörner als ein Streifen mit 2 × `N_LOGICAL` logischen LEDs behandelt, von der linken Spitze über den Helm zur rechten Spitze. Die Firmware bildet dafür das linke Horn umgekehrt ab (Spitze → Basis), weil die physische Richtung beider Hörner Basis → Spitze ist.
 
 ### 4.3 Eingebaute Effekte
@@ -71,7 +71,7 @@ Die Hörner sind an der Basis dick und an der Spitze dünn. An der Basis reichen
   |---|---|
   | Aus | – |
   | Statische Farbe | Farbe |
-  | Lauflicht | Farbe, Tempo, Schweiflänge, Richtung |
+  | Lauflicht | Farbe, Tempo, Schweiflänge, Richtung (aufwärts, abwärts, hin und her) |
   | Pulsieren / Atmen | Farbe, Tempo |
   | Feuer / Flackern | Farbpalette (Feuer, Eis, …), Intensität |
   | Regenbogen | Tempo, Richtung |
@@ -201,7 +201,7 @@ Wenn BLE-OTA nicht geht, lässt sich ein Helm per USB-Kabel direkt aus der Web-A
   - iOS: Bluefy-Browser, weil Safari kein Web Bluetooth unterstützt. Dort genügt die Online-Nutzung.
   - Desktop: Chrome oder Edge, zum Entwickeln und Testen sowie zum Flashen per USB (F-USB-9)
 - **F-APP-23**: Unterstützt der Browser kein Web Bluetooth, zeigt die App plattformspezifische Hinweise an.
-- **F-APP-24**: Die Bedienung ist auf Smartphones optimiert: große Touch-Ziele, auch im Dunkeln gut ablesbar (dunkles Design). Farben wählt man direkt auf der Seite statt im Farbdialog des Systems: vorgegebene Farbfelder, dahinter Schieberegler für Farbton, Sättigung und (im Editor) Helligkeit.
+- **F-APP-24**: Die Bedienung ist auf Smartphones optimiert: große Touch-Ziele, auch im Dunkeln gut ablesbar (dunkles Design). Farben wählt man direkt auf der Seite statt im Farbdialog des Systems: vorgegebene Farbfelder, dahinter Schieberegler für Farbton, Sättigung und (im Editor) Helligkeit. Schieberegler reagieren auf dem Touchscreen erst auf eine klare Wischbewegung zur Seite oder ein Antippen, nicht schon auf den Beginn einer Scroll-Geste.
 
 ## 6. Nicht-funktionale Anforderungen
 

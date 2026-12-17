@@ -74,8 +74,8 @@ Ein BLE-Wert fasst höchstens 512 Byte, deshalb wird der Katalog pro Effekt gele
 {"id":2,"name":"Lauflicht","params":[
   {"name":"Farbe","type":"color","min":0,"max":16777215,"default":16711680},
   {"name":"Schrittdauer (ms)","type":"number","min":20,"max":1000,"default":120},
-  {"name":"Schweiflänge","type":"number","min":0,"max":13,"default":2},
-  {"name":"Richtung","type":"choice","min":0,"max":1,"default":0,"choices":["Aufwärts","Abwärts"]}]}
+  {"name":"Schweiflänge","type":"number","min":0,"max":19,"default":2},
+  {"name":"Richtung","type":"choice","min":0,"max":2,"default":0,"choices":["Aufwärts","Abwärts","Hin und Her"]}]}
 ```
 
 Parametertypen: `color` (Wert `0xRRGGBB`), `number` (Bereich `min … max`), `choice` (Index in `choices`). Ein Effekt hat höchstens 4 Parameter. Effekt-IDs ändern sich nie, neue Effekte bekommen neue IDs.

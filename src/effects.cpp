@@ -45,7 +45,7 @@ constexpr ParamDesc CHASE_PARAMS[] = {
     {"Farbe", ParamType::COLOR, 0, 0xFFFFFF, RED, nullptr},
     {"Schrittdauer (ms)", ParamType::NUMBER, 20, 1000, 120, nullptr},
     {"Schweiflänge", ParamType::NUMBER, 0, N_CONTINUOUS - 1, 2, nullptr},
-    {"Richtung", ParamType::CHOICE, 0, 1, 0, "Aufwärts|Abwärts"},
+    {"Richtung", ParamType::CHOICE, 0, 2, 0, "Aufwärts|Abwärts|Hin und Her"},
 };
 
 class ChaseEffect : public Effect {
@@ -56,13 +56,43 @@ class ChaseEffect : public Effect {
     const Rgb color = rgbFromHex(ctx.params[0]);
     const uint32_t stepMs = ctx.params[1];
     const uint32_t tail = min<uint32_t>(ctx.params[2], count - 1);
-    const bool downwards = ctx.params[3] == 1;
+    const uint32_t step = ctx.timeMs / stepMs;
 
-    const uint16_t head = (ctx.timeMs / stepMs) % count;
+    uint16_t head;
+    bool downwards;
+    bool wraps;  // up/down run around the ends, so the tail continues at the other end
+    switch (ctx.params[3]) {
+      case 1:  // down
+        head = count - 1 - step % count;
+        downwards = true;
+        wraps = true;
+        break;
+      case 2: {  // back and forth: 0 .. count-1 .. 1, the tail never wraps
+        const uint32_t period = count > 1 ? 2u * (count - 1) : 1;
+        const uint32_t pos = step % period;
+        downwards = pos >= count;
+        head = pos < count ? pos : period - pos;
+        wraps = false;
+        break;
+      }
+      default:  // up
+        head = step % count;
+        downwards = false;
+        wraps = true;
+        break;
+    }
+
     for (uint16_t i = 0; i < count; ++i) {
-      // Distance behind the head in running direction.
-      const uint16_t dist = downwards ? (i - head + count) % count : (head - i + count) % count;
-      if (dist > tail) {
+      // Distance behind the head, against the running direction.
+      int32_t dist = downwards ? static_cast<int32_t>(i) - head : static_cast<int32_t>(head) - i;
+      if (dist < 0) {
+        if (!wraps) {
+          leds[i] = BLACK;
+          continue;
+        }
+        dist += count;
+      }
+      if (static_cast<uint32_t>(dist) > tail) {
         leds[i] = BLACK;
         continue;
       }

@@ -3,7 +3,7 @@
 import * as P from './protocol.js';
 import { Helmet } from './helmet.js';
 import { loadImage, loadManifest } from './firmware.js';
-import { $, fill, h, toast } from './ui.js';
+import { $, fill, h, initTouchSliders, toast } from './ui.js';
 import { addToEditor, initEditor, showEditor, targetsChanged } from './editor.js';
 import { initUsbPanel, usbPanel } from './usb-panel.js';
 import { colorPicker } from './color-picker.js';
@@ -11,7 +11,6 @@ import { changelogView, loadChangelog } from './changelog.js';
 
 const helmets = new Map();  // device id -> Helmet
 const selected = new Set();  // device ids for (group) control, F-APP-7
-let editLayer = 0;  // layer edited in "separate" mode: 0 = left, 1 = right
 let manifest = {};
 let controlKey = '';
 let maintenanceKey = '';
@@ -170,16 +169,28 @@ function changeScene(modify) {
   for (const helmet of list) helmet.setScene(scene);  // same scene for all, F-APP-7
 }
 
+// Effect parameter bindings look like "L1p2": layer 1 (right horn in "separate" mode), parameter 2.
+const paramBinding = (layer, index) => `L${layer}p${index}`;
+
+function parseParamBinding(binding) {
+  const [, layer, index] = binding.match(/^L(\d)p(\d)$/);
+  return [Number(layer), Number(index)];
+}
+
 function readBinding(scene, binding) {
   if (binding === 'brightness') return scene.brightness;
   if (binding === 'tempo') return scene.tempo;
-  return scene.layers[editLayer].params[Number(binding.slice(1))];
+  const [layer, index] = parseParamBinding(binding);
+  return scene.layers[layer].params[index];
 }
 
 function writeBinding(scene, binding, value) {
   if (binding === 'brightness') scene.brightness = value;
   else if (binding === 'tempo') scene.tempo = value;
-  else scene.layers[editLayer].params[Number(binding.slice(1))] = value;
+  else {
+    const [layer, index] = parseParamBinding(binding);
+    scene.layers[layer].params[index] = value;
+  }
 }
 
 function formatBinding(binding, value, param) {
@@ -212,12 +223,12 @@ function rangeField(label, binding, min, max, value, param) {
     }));
 }
 
-function paramField(param, index, value) {
-  const binding = `p${index}`;
+function paramField(param, layer, index, value) {
+  const binding = paramBinding(layer, index);
   if (param.type === 'color') {
     const picker = colorPicker({
       value,
-      key: `control-${editLayer}-${binding}`,
+      key: `control-${binding}`,
       onChange: color => changeScene(scene => writeBinding(scene, binding, color)),
     });
     picker.dataset.bind = binding;
@@ -234,14 +245,15 @@ function paramField(param, index, value) {
   return rangeField(param.name, binding, param.min, param.max, value, param);
 }
 
-function sourceSelect(helmet, layer) {
+function sourceSelect(helmet, layerIndex) {
+  const layer = helmet.scene.layers[layerIndex];
   const value = `${layer.source === P.SOURCE.EFFECT ? 'e' : 'a'}:${layer.id}`;
   return h('select', {
     'aria-label': 'Effekt oder Animation',
     onchange: e => {
       const [kind, id] = e.target.value.split(':');
       changeScene(scene => {
-        const target = scene.layers[editLayer];
+        const target = scene.layers[layerIndex];
         target.source = kind === 'e' ? P.SOURCE.EFFECT : P.SOURCE.ANIMATION;
         target.id = Number(id);
         target.params = kind === 'e' ? P.defaultParams(helmet.effect(target.id))
@@ -285,6 +297,23 @@ function updateControlValues(scene) {
   }
 }
 
+// Effect or animation of one layer with its parameters.
+function layerControls(helmet, layerIndex, list) {
+  const scene = helmet.scene;
+  const layer = scene.layers[layerIndex];
+  const effect = layer.source === P.SOURCE.EFFECT ? helmet.effect(layer.id) : null;
+  return [
+    sourceSelect(helmet, layerIndex),
+    layer.source === P.SOURCE.ANIMATION && scene.mode === P.HORN_MODE.CONTINUOUS
+      ? h('p', { class: 'hint' }, 'Im Modus „Durchgehend“ läuft die Animation auf beiden Hörnern gespiegelt.')
+      : null,
+    layer.source === P.SOURCE.ANIMATION && list.length > 1
+      ? h('p', { class: 'hint' }, 'Die Animation muss auf allen ausgewählten Helmen vorhanden sein.')
+      : null,
+    (effect?.params ?? []).map((param, i) => paramField(param, layerIndex, i, layer.params[i])),
+  ];
+}
+
 function renderControl(force = false) {
   const section = $('control');
   const list = targets();
@@ -295,10 +324,11 @@ function renderControl(force = false) {
   }
   const helmet = list[0];
   const scene = helmet.scene;
-  if (scene.mode !== P.HORN_MODE.SEPARATE) editLayer = 0;
-  const layer = scene.layers[editLayer];
+  const separate = scene.mode === P.HORN_MODE.SEPARATE;
+  const shownLayers = separate ? [0, 1] : [0];
 
-  const key = JSON.stringify([list.map(t => t.id), scene.mode, editLayer, layer.source, layer.id,
+  const key = JSON.stringify([list.map(t => t.id), scene.mode,
+    shownLayers.map(i => [scene.layers[i].source, scene.layers[i].id]),
     helmet.catalog.length, helmet.animations]);
   if (key === controlKey && !force) {
     updateControlValues(scene);
@@ -306,7 +336,6 @@ function renderControl(force = false) {
   }
   controlKey = key;
 
-  const effect = layer.source === P.SOURCE.EFFECT ? helmet.effect(layer.id) : null;
   fill(section,
     h('h2', {}, list.length === 1 ? `Steuerung – ${helmet.name}` : `Steuerung – ${list.length} Helme`),
     list.length > 1 ? h('p', { class: 'hint' }, 'Änderungen gehen an alle ausgewählten Helme.') : null,
@@ -316,21 +345,13 @@ function renderControl(force = false) {
         changeScene(s => { s.mode = mode; });
         renderControl(true);
       }, 'mode'),
-      scene.mode === P.HORN_MODE.SEPARATE
-        ? segmented(['Linkes Horn', 'Rechtes Horn'], editLayer, index => {
-          editLayer = index;
-          renderControl(true);
-        })
-        : null,
-      h('h3', {}, 'Anzeige'),
-      sourceSelect(helmet, layer),
-      layer.source === P.SOURCE.ANIMATION && scene.mode === P.HORN_MODE.CONTINUOUS
-        ? h('p', { class: 'hint' }, 'Im Modus „Durchgehend“ läuft die Animation auf beiden Hörnern gespiegelt.')
-        : null,
-      layer.source === P.SOURCE.ANIMATION && list.length > 1
-        ? h('p', { class: 'hint' }, 'Die Animation muss auf allen ausgewählten Helmen vorhanden sein.')
-        : null,
-      (effect?.params ?? []).map((param, i) => paramField(param, i, layer.params[i])),
+      separate
+        // Both horns side by side, so there is nothing to switch (F-APP-6).
+        ? h('div', { class: 'horn-columns' },
+          ['Linkes Horn', 'Rechtes Horn'].map((title, i) => h('div', { class: 'stack' },
+            h('h3', {}, title),
+            layerControls(helmet, i, list))))
+        : [h('h3', {}, 'Anzeige'), layerControls(helmet, 0, list)],
       h('h3', {}, 'Allgemein'),
       rangeField('Helligkeit', 'brightness', P.BRIGHTNESS.min, P.BRIGHTNESS.max, scene.brightness),
       rangeField('Tempo', 'tempo', P.TEMPO.min, P.TEMPO.max, scene.tempo),
@@ -548,6 +569,7 @@ function registerServiceWorker() {
 }
 
 initEditor({ targets });
+initTouchSliders();
 initUsbPanel(() => manifest);
 $('tab-control').addEventListener('click', () => showView('control'));
 $('tab-editor').addEventListener('click', () => showView('editor'));
